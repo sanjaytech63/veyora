@@ -15,7 +15,29 @@ export interface ProductsResponse {
   meta: PaginationMeta;
 }
 
+export interface ProductFacets {
+  sizes: string[];
+  colors: string[];
+  fabrics: string[];
+  occasions: string[];
+  priceRange: { min: number; max: number };
+}
+
 export const catalogApi = {
+  getProductFacets: async (signal?: AbortSignal): Promise<ProductFacets> => {
+    try {
+      return await apiClient.get<ProductFacets>("/products/facets", { signal });
+    } catch {
+      return {
+        sizes: [],
+        colors: [],
+        fabrics: [],
+        occasions: [],
+        priceRange: { min: 0, max: 10000 },
+      };
+    }
+  },
+
   getProducts: async (
     params?: Partial<ProductQueryInput>,
     signal?: AbortSignal

@@ -120,6 +120,7 @@ export function createApp(): Application {
   const apiV1Router = express.Router();
   apiV1Router.use("/health", healthRouter);
   apiV1Router.use("/system", systemRouter);
+  apiV1Router.use("/", systemRouter);
   apiV1Router.use("/auth", authRouter);
   apiV1Router.use("/", catalogRouter);
   apiV1Router.use("/", inventoryRouter);

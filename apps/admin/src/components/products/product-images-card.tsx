@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,49 @@ interface ProductImagesCardProps {
   onChange: React.Dispatch<React.SetStateAction<ProductImageItem[]>>;
   description?: string;
   allowEmptyLast?: boolean;
+}
+
+export async function compressImageFile(file: File): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+  if (!dataUrl || file.type === "image/svg+xml" || typeof document === "undefined") {
+    return dataUrl;
+  }
+
+  return await new Promise<string>((resolve) => {
+    const img = new window.Image();
+    img.onload = () => {
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      const webp = canvas.toDataURL("image/webp", 0.82);
+      if (webp.startsWith("data:image/webp") && webp.length < dataUrl.length) {
+        resolve(webp);
+        return;
+      }
+      const jpeg = canvas.toDataURL("image/jpeg", 0.82);
+      resolve(jpeg.length < dataUrl.length ? jpeg : dataUrl);
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
 }
 
 export function ProductImagesCard({
@@ -64,20 +108,19 @@ export function ProductImagesCard({
     const files = Array.from(event.target.files ?? []);
     if (!files.length) return;
 
-    files.forEach((file) => {
+    files.forEach(async (file) => {
       const uploadId = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setUploadingFiles((prev) => [...prev, { id: uploadId, name: file.name }]);
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = typeof reader.result === "string" ? reader.result : "";
-        if (result) {
+      try {
+        const compressedUrl = await compressImageFile(file);
+        if (compressedUrl) {
           onChange((prev) => {
             const cleanPrev = prev.filter((item) => item.url.trim() !== "");
             return [
               ...cleanPrev,
               {
-                url: result,
+                url: compressedUrl,
                 alt: file.name.replace(/\.[^/.]+$/, ""),
                 isPrimary: cleanPrev.length === 0,
                 order: cleanPrev.length,
@@ -85,12 +128,9 @@ export function ProductImagesCard({
             ];
           });
         }
+      } finally {
         setUploadingFiles((prev) => prev.filter((u) => u.id !== uploadId));
-      };
-      reader.onerror = () => {
-        setUploadingFiles((prev) => prev.filter((u) => u.id !== uploadId));
-      };
-      reader.readAsDataURL(file);
+      }
     });
 
     if (fileInputRef.current) {
@@ -153,7 +193,14 @@ export function ProductImagesCard({
                 className="w-36"
               >
                 <AttachmentMedia variant="image">
-                  <img src={img.url} alt={img.alt || `Product image ${img.originalIndex + 1}`} />
+                  <Image
+                    src={img.url}
+                    alt={img.alt || `Product image ${img.originalIndex + 1}`}
+                    width={144}
+                    height={144}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
                 </AttachmentMedia>
                 <AttachmentContent>
                   <AttachmentTitle>{img.alt || `Image ${img.originalIndex + 1}`}</AttachmentTitle>
@@ -217,7 +264,7 @@ export function ProductImagesCard({
         )}
 
         <div className="space-y-3">
-          {images.map((img, index) => (
+          {images?.map((img, index) => (
             <div key={index} className="flex items-center gap-3">
               <Input
                 placeholder="https://images.example.com/product-photo.jpg"

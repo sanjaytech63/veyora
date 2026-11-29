@@ -24,8 +24,8 @@ export function ProductGrid({
   products,
   categories = [],
   loading = false,
-  emptyTitle = "No hardware matches your filter",
-  emptyDescription = "Adjust your active department or reset filters to view the full Veyora catalog.",
+  emptyTitle = "No products found",
+  emptyDescription = "Adjust your active filters or search terms to explore the Veyora collection.",
   onResetFilters,
   className,
   columns = 4,
@@ -38,12 +38,12 @@ export function ProductGrid({
 
   const gridColsClass =
     columns === 2
-      ? "grid-cols-1 sm:grid-cols-2"
+      ? "grid-cols-2 sm:grid-cols-2"
       : columns === 3
-        ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+        ? "grid-cols-2 sm:grid-cols-2 lg:grid-cols-3"
         : columns === 5
           ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+          : "grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
   if (loading) {
     return (

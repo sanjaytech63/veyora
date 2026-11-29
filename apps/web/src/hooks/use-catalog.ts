@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { catalogApi, ProductsResponse } from "@/lib/api/catalog-api";
+import { catalogApi, ProductFacets, ProductsResponse } from "@/lib/api/catalog-api";
 import { catalogKeys } from "@/lib/api/query-keys";
 import { ProductQueryInput, SearchQueryInput } from "@veyora/validators";
 import {
@@ -10,6 +10,14 @@ import {
   SearchResponse,
   SearchSuggestionResponse,
 } from "@veyora/types";
+
+export function useProductFacets() {
+  return useQuery<ProductFacets>({
+    queryKey: ["catalog", "facets"],
+    queryFn: ({ signal }) => catalogApi.getProductFacets(signal),
+    staleTime: 1000 * 60 * 5,
+  });
+}
 
 export function useProducts(params?: Partial<ProductQueryInput>) {
   return useQuery<ProductsResponse>({

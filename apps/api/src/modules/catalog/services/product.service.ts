@@ -79,6 +79,20 @@ export class ProductService {
       doc.discount
     );
 
+    const resolvedCategoryId = categoryDoc?._id
+      ? categoryDoc._id.toString()
+      : typeof doc.categoryId === "object" && doc.categoryId !== null && "_id" in doc.categoryId
+        ? String((doc.categoryId as { _id: unknown })._id)
+        : String(doc.categoryId);
+
+    const resolvedBrandId = brandDoc?._id
+      ? brandDoc._id.toString()
+      : doc.brandId
+        ? typeof doc.brandId === "object" && "_id" in doc.brandId
+          ? String((doc.brandId as { _id: unknown })._id)
+          : String(doc.brandId)
+        : undefined;
+
     return {
       id: doc._id.toString(),
       title: doc.title,
@@ -104,7 +118,7 @@ export class ProductService {
       stock: doc.stock,
       trackQuantity: doc.trackQuantity,
       status: doc.status,
-      categoryId: doc.categoryId.toString(),
+      categoryId: resolvedCategoryId,
       category: categoryDoc
         ? {
             id: categoryDoc._id.toString(),
@@ -117,7 +131,7 @@ export class ProductService {
             updatedAt: categoryDoc.updatedAt?.toISOString?.() || new Date().toISOString(),
           }
         : undefined,
-      brandId: doc.brandId ? doc.brandId.toString() : undefined,
+      brandId: resolvedBrandId,
       brand: brandDoc
         ? {
             id: brandDoc._id.toString(),
@@ -142,7 +156,7 @@ export class ProductService {
   }
 
   async generateUniqueSlug(title: string, excludeId?: string): Promise<string> {
-    const baseSlug = slugify(title);
+    const baseSlug = slugify(title) || `product-${Date.now()}`;
     let slug = baseSlug;
     let count = 1;
 
@@ -407,8 +421,74 @@ export class ProductService {
       filter["averageRating"] = { $gte: query.minRating };
     }
 
+    const andConditions: Record<string, unknown>[] = [];
+
     if (query.inStock) {
-      filter["stock"] = { $gt: 0 };
+      andConditions.push({
+        $or: [{ trackQuantity: false }, { stock: { $gt: 0 } }, { "variants.stock": { $gt: 0 } }],
+      });
+    }
+
+    if (query.size) {
+      andConditions.push({
+        "variants.size": { $regex: `^${escapeRegex(query.size)}$`, $options: "i" },
+      });
+    }
+
+    if (query.color) {
+      andConditions.push({
+        "variants.color": { $regex: escapeRegex(query.color), $options: "i" },
+      });
+    }
+
+    if (query.fabric) {
+      const safeFabric = escapeRegex(query.fabric);
+      andConditions.push({
+        $or: [
+          {
+            attributes: {
+              $elemMatch: {
+                name: { $regex: "^fabric$", $options: "i" },
+                value: { $regex: safeFabric, $options: "i" },
+              },
+            },
+          },
+          { tags: { $regex: safeFabric, $options: "i" } },
+        ],
+      });
+    }
+
+    if (query.occasion) {
+      const safeOccasion = escapeRegex(query.occasion);
+      andConditions.push({
+        $or: [
+          {
+            attributes: {
+              $elemMatch: {
+                name: { $regex: "^occasion$", $options: "i" },
+                value: { $regex: safeOccasion, $options: "i" },
+              },
+            },
+          },
+          { tags: { $regex: safeOccasion, $options: "i" } },
+        ],
+      });
+    }
+
+    if (query.minDiscount !== undefined && query.minDiscount > 0) {
+      const now = new Date();
+      andConditions.push({
+        $or: [
+          {
+            "discount.isActive": true,
+            "discount.value": { $gt: 0 },
+            $or: [{ "discount.startDate": null }, { "discount.startDate": { $lte: now } }],
+          },
+          {
+            compareAtPrice: { $gt: 0 },
+          },
+        ],
+      });
     }
 
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
@@ -421,12 +501,18 @@ export class ProductService {
     const searchTerm = query.search || query.q;
     if (searchTerm) {
       const safeSearch = escapeRegex(searchTerm);
-      filter["$or"] = [
-        { title: { $regex: safeSearch, $options: "i" } },
-        { description: { $regex: safeSearch, $options: "i" } },
-        { sku: { $regex: safeSearch, $options: "i" } },
-        { tags: { $regex: safeSearch, $options: "i" } },
-      ];
+      andConditions.push({
+        $or: [
+          { title: { $regex: safeSearch, $options: "i" } },
+          { description: { $regex: safeSearch, $options: "i" } },
+          { sku: { $regex: safeSearch, $options: "i" } },
+          { tags: { $regex: safeSearch, $options: "i" } },
+        ],
+      });
+    }
+
+    if (andConditions.length > 0) {
+      filter["$and"] = andConditions;
     }
 
     const page = Math.max(1, query.page || 1);
@@ -447,18 +533,101 @@ export class ProductService {
       Product.countDocuments(filter),
     ]);
 
+    let mappedItems = products.map((p) =>
+      this.toProductDto(p, p.categoryId, p.brandId ?? undefined)
+    );
+    let finalTotal = total;
+
+    if (query.minDiscount !== undefined && query.minDiscount > 0) {
+      const minPct = query.minDiscount;
+      mappedItems = mappedItems.filter((item) => {
+        const effective = item.effectivePrice ?? item.price;
+        const base =
+          item.hasActiveDiscount && effective < item.price
+            ? item.price
+            : item.compareAtPrice && item.compareAtPrice > item.price
+              ? item.compareAtPrice
+              : item.price;
+        const pct = base > 0 ? Math.round(((base - effective) / base) * 100) : 0;
+        return pct >= minPct && (item.hasActiveDiscount || (item.compareAtPrice ?? 0) > item.price);
+      });
+      finalTotal = mappedItems.length;
+    }
+
     const result = {
-      items: products.map((p) => this.toProductDto(p, p.categoryId, p.brandId ?? undefined)),
-      total,
+      items: mappedItems,
+      total: finalTotal,
       page,
       limit,
-      totalPages: Math.ceil(total / limit) || 1,
+      totalPages: Math.ceil(finalTotal / limit) || 1,
     };
 
     if (cacheKey) {
       await catalogCacheService.set(cacheKey, result, 120);
     }
 
+    return result;
+  }
+
+  async getProductFacets(): Promise<{
+    sizes: string[];
+    colors: string[];
+    fabrics: string[];
+    occasions: string[];
+    priceRange: { min: number; max: number };
+  }> {
+    const cacheKey = "catalog:products:facets";
+    const cached = await catalogCacheService.get<{
+      sizes: string[];
+      colors: string[];
+      fabrics: string[];
+      occasions: string[];
+      priceRange: { min: number; max: number };
+    }>(cacheKey);
+    if (cached) return cached;
+
+    const docs = await Product.find({ status: "active" })
+      .select("price variants.size variants.color attributes")
+      .lean()
+      .exec();
+
+    const sizes = new Set<string>();
+    const colors = new Set<string>();
+    const fabrics = new Set<string>();
+    const occasions = new Set<string>();
+    let minPrice = Infinity;
+    let maxPrice = 0;
+
+    for (const doc of docs) {
+      if (typeof doc.price === "number") {
+        if (doc.price < minPrice) minPrice = doc.price;
+        if (doc.price > maxPrice) maxPrice = doc.price;
+      }
+      for (const v of doc.variants || []) {
+        if (v.size?.trim()) sizes.add(v.size.trim());
+        if (v.color?.trim()) colors.add(v.color.trim());
+      }
+      for (const attr of doc.attributes || []) {
+        const key = attr.name?.trim().toLowerCase();
+        const val = attr.value?.trim();
+        if (!val) continue;
+        if (key === "fabric") fabrics.add(val);
+        if (key === "occasion") occasions.add(val);
+      }
+    }
+
+    const result = {
+      sizes: Array.from(sizes),
+      colors: Array.from(colors),
+      fabrics: Array.from(fabrics),
+      occasions: Array.from(occasions),
+      priceRange: {
+        min: minPrice === Infinity ? 0 : Math.floor(minPrice),
+        max: maxPrice === 0 ? 10000 : Math.ceil(maxPrice),
+      },
+    };
+
+    await catalogCacheService.set(cacheKey, result, 180);
     return result;
   }
 

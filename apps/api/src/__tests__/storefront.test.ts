@@ -6,11 +6,23 @@ const {
   mockGetActiveHeroSlides,
   mockGetStorefrontCategories,
   mockGetActivePromotionalBanners,
+  mockGetDealsProducts,
+  mockGetActiveFlashSale,
+  mockGetNewArrivalsProducts,
+  mockGetTopSellingProducts,
+  mockGetRecommendedProducts,
+  mockRecordAnalyticsEvent,
 } = vi.hoisted(() => ({
   mockGetHomepageData: vi.fn(),
   mockGetActiveHeroSlides: vi.fn(),
   mockGetStorefrontCategories: vi.fn(),
   mockGetActivePromotionalBanners: vi.fn(),
+  mockGetDealsProducts: vi.fn(),
+  mockGetActiveFlashSale: vi.fn(),
+  mockGetNewArrivalsProducts: vi.fn(),
+  mockGetTopSellingProducts: vi.fn(),
+  mockGetRecommendedProducts: vi.fn(),
+  mockRecordAnalyticsEvent: vi.fn(),
 }));
 
 vi.mock("../modules/storefront/services/storefront.service", () => ({
@@ -19,6 +31,17 @@ vi.mock("../modules/storefront/services/storefront.service", () => ({
     getActiveHeroSlides: mockGetActiveHeroSlides,
     getStorefrontCategories: mockGetStorefrontCategories,
     getActivePromotionalBanners: mockGetActivePromotionalBanners,
+  },
+}));
+
+vi.mock("../modules/storefront/services/merchandising.service", () => ({
+  merchandisingService: {
+    getDealsProducts: mockGetDealsProducts,
+    getActiveFlashSale: mockGetActiveFlashSale,
+    getNewArrivalsProducts: mockGetNewArrivalsProducts,
+    getTopSellingProducts: mockGetTopSellingProducts,
+    getRecommendedProducts: mockGetRecommendedProducts,
+    recordAnalyticsEvent: mockRecordAnalyticsEvent,
   },
 }));
 
@@ -105,5 +128,53 @@ describe("Storefront API endpoints", () => {
 
     expect(slideRes.status).toBe(401);
     expect(bannerRes.status).toBe(401);
+  });
+
+  it("GET /api/v1/storefront/deals, flash-sales/active, new-arrivals, top-selling, recommended return 200", async () => {
+    mockGetDealsProducts.mockResolvedValue([]);
+    mockGetActiveFlashSale.mockResolvedValue(null);
+    mockGetNewArrivalsProducts.mockResolvedValue([]);
+    mockGetTopSellingProducts.mockResolvedValue([]);
+    mockGetRecommendedProducts.mockResolvedValue([]);
+
+    const [deals, flash, arrivals, topSelling, recommended] = await Promise.all([
+      request(app).get("/api/v1/storefront/deals"),
+      request(app).get("/api/v1/storefront/flash-sales/active"),
+      request(app).get("/api/v1/storefront/products/new-arrivals"),
+      request(app).get("/api/v1/storefront/products/top-selling"),
+      request(app).get("/api/v1/storefront/products/recommended"),
+    ]);
+
+    expect(deals.status).toBe(200);
+    expect(flash.status).toBe(200);
+    expect(arrivals.status).toBe(200);
+    expect(topSelling.status).toBe(200);
+    expect(recommended.status).toBe(200);
+  });
+
+  it("POST /api/v1/storefront/analytics/events accepts valid analytics event", async () => {
+    mockRecordAnalyticsEvent.mockResolvedValue(undefined);
+    const res = await request(app)
+      .post("/api/v1/storefront/analytics/events")
+      .send({ eventType: "homepage_view" });
+
+    expect(res.status).toBe(202);
+    expect(res.body.data.accepted).toBe(true);
+  });
+
+  it("protects admin homepage draft, publish, rollback, flash-sales, campaigns, and analytics endpoints", async () => {
+    const [homepageRes, publishRes, flashRes, campaignRes, analyticsRes] = await Promise.all([
+      request(app).get("/api/v1/admin/homepage"),
+      request(app).post("/api/v1/admin/homepage/publish").send({}),
+      request(app).post("/api/v1/admin/flash-sales").send({ name: "Test" }),
+      request(app).post("/api/v1/admin/campaigns").send({ name: "Test" }),
+      request(app).get("/api/v1/admin/homepage/analytics"),
+    ]);
+
+    expect(homepageRes.status).toBe(401);
+    expect(publishRes.status).toBe(401);
+    expect(flashRes.status).toBe(401);
+    expect(campaignRes.status).toBe(401);
+    expect(analyticsRes.status).toBe(401);
   });
 });

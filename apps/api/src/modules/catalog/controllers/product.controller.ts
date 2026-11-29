@@ -29,6 +29,20 @@ export class ProductController {
     }
   }
 
+  async getFacets(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const facets = await productService.getProductFacets();
+      sendSuccess(res, {
+        statusCode: 200,
+        code: "PRODUCT_FACETS_FETCHED",
+        message: "Product filter facets retrieved successfully.",
+        data: facets,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getProduct(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const isAdmin = req.user?.role === "admin" || req.user?.role === "superadmin";

@@ -13,6 +13,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   useAdminProfile,
   useUpdateAdminProfile,
   useUploadAdminAvatar,
@@ -64,6 +71,8 @@ export default function AdminProfilePage() {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isDirty },
   } = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema),
@@ -382,16 +391,24 @@ export default function AdminProfilePage() {
                       >
                         Timezone
                       </label>
-                      <select
-                        id="adminTimezone"
-                        className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        {...register("preferences.timezone")}
+                      <Select
+                        value={watch("preferences.timezone") || "UTC"}
+                        onValueChange={(val) =>
+                          setValue("preferences.timezone", val, { shouldDirty: true })
+                        }
                       >
-                        <option value="UTC">UTC (Coordinated Universal Time)</option>
-                        <option value="Asia/Kolkata">Asia/Kolkata (IST +5:30)</option>
-                        <option value="America/New_York">America/New_York (EST -5:00)</option>
-                        <option value="Europe/London">Europe/London (GMT +0:00)</option>
-                      </select>
+                        <SelectTrigger id="adminTimezone" className="w-full h-9 rounded-xl text-xs">
+                          <SelectValue placeholder="Select timezone" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="UTC">UTC (Coordinated Universal Time)</SelectItem>
+                          <SelectItem value="Asia/Kolkata">Asia/Kolkata (IST +5:30)</SelectItem>
+                          <SelectItem value="America/New_York">
+                            America/New_York (EST -5:00)
+                          </SelectItem>
+                          <SelectItem value="Europe/London">Europe/London (GMT +0:00)</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 

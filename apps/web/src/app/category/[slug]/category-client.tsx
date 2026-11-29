@@ -16,6 +16,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { ChevronRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 
 interface CategoryClientProps {
   initialCategory: Category;
@@ -66,17 +67,30 @@ export function CategoryClient({ initialCategory }: CategoryClientProps) {
 
         {/* Category Hero Banner */}
         <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-linear-to-r from-muted/60 via-card to-card p-8 sm:p-12 shadow-xs">
-          <div className="max-w-2xl space-y-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
-              Category Collection
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground">
-              {initialCategory.name}
-            </h1>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              {initialCategory.description ||
-                "Discover verified models and accessories crafted with precision."}
-            </p>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div className="max-w-2xl space-y-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                Category Collection
+              </span>
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground">
+                {initialCategory.name}
+              </h1>
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                {initialCategory.description ||
+                  "Discover curated ethnic styles and heritage craftsmanship."}
+              </p>
+            </div>
+            {initialCategory.image ? (
+              <div className="relative h-36 w-36 sm:h-44 sm:w-44 shrink-0 overflow-hidden rounded-2xl border border-border/70 bg-muted shadow-sm">
+                <OptimizedImage
+                  src={initialCategory.image}
+                  alt={initialCategory.name}
+                  fill
+                  sizes="176px"
+                  className="object-cover object-top"
+                />
+              </div>
+            ) : null}
           </div>
         </div>
 

@@ -180,7 +180,14 @@ export function ProfileAvatar({ avatar, firstName = "", lastName = "" }: Profile
       ) : avatar?.secureUrl ? (
         <Attachment className="w-full max-w-sm">
           <AttachmentMedia variant="image">
-            <img src={avatar.secureUrl} alt={`${firstName} ${lastName} avatar`} />
+            <Image
+              src={avatar.secureUrl}
+              alt={`${firstName} ${lastName} avatar`}
+              width={48}
+              height={48}
+              unoptimized
+              className="h-full w-full object-cover"
+            />
           </AttachmentMedia>
           <AttachmentContent>
             <AttachmentTitle>profile-avatar.jpg</AttachmentTitle>

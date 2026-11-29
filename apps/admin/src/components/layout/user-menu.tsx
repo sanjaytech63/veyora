@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -49,9 +50,12 @@ export function UserMenu({ variant = "header", collapsed = false }: UserMenuProp
     : "AD";
 
   const avatarNode = admin?.avatar?.secureUrl ? (
-    <img
+    <Image
       src={admin.avatar.secureUrl}
       alt={displayName}
+      width={28}
+      height={28}
+      unoptimized
       className="h-7 w-7 shrink-0 rounded-full object-cover"
     />
   ) : (

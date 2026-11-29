@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { ProductGrid } from "@/components/storefront/product-grid";
@@ -23,589 +24,907 @@ import {
   DrawerTrigger,
   DrawerClose,
 } from "@/components/ui/drawer";
-import { useCategories, useBrands, useProducts } from "@/hooks/use-catalog";
-import { Search, X, SlidersHorizontal } from "lucide-react";
+import { useCategories, useBrands, useProducts, useProductFacets } from "@/hooks/use-catalog";
+import {
+  ChevronRight,
+  LayoutGrid,
+  Grid3x3,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+
+type SortOption = "newest" | "price_asc" | "price_desc" | "rating" | "title";
 
 export function ShopClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: categories = [] } = useCategories();
   const { data: brands = [] } = useBrands();
+  const { data: facets } = useProductFacets();
 
   // Read URL query parameter state
   const urlSearch = searchParams.get("search") || searchParams.get("q") || "";
   const urlCategory = searchParams.get("category") || "all";
   const urlBrand = searchParams.get("brand") || "all";
+  const urlSize = searchParams.get("size") || "";
+  const urlColor = searchParams.get("color") || "";
+  const urlFabric = searchParams.get("fabric") || "";
+  const urlOccasion = searchParams.get("occasion") || "";
+  const urlMinPrice = searchParams.get("minPrice") || "";
+  const urlMaxPrice = searchParams.get("maxPrice") || "";
+  const urlMinDiscount = Number(searchParams.get("minDiscount")) || 0;
   const urlInStock = searchParams.get("inStock") === "true";
   const rawSort = searchParams.get("sort");
-  const urlSort =
+  const urlSort: SortOption =
     rawSort === "price_asc" ||
     rawSort === "price_desc" ||
+    rawSort === "rating" ||
     rawSort === "title" ||
     rawSort === "newest"
       ? rawSort
       : "newest";
   const urlPage = Number(searchParams.get("page")) || 1;
 
-  // Local State initialized from URL
   const [search, setSearch] = React.useState(urlSearch);
-  const [selectedCategory, setSelectedCategory] = React.useState<string>(urlCategory);
-  const [selectedBrand, setSelectedBrand] = React.useState<string>(urlBrand);
-  const [inStockOnly, setInStockOnly] = React.useState(urlInStock);
-  const [sortBy, setSortBy] = React.useState<"newest" | "price_asc" | "price_desc" | "title">(
-    urlSort
-  );
-  const [page, setPage] = React.useState(urlPage);
+  const [minPriceInput, setMinPriceInput] = React.useState(urlMinPrice);
+  const [maxPriceInput, setMaxPriceInput] = React.useState(urlMaxPrice);
+  const [gridColumns, setGridColumns] = React.useState<3 | 4>(3);
   const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false);
 
-  // Sync state when browser history triggers searchParams update
   React.useEffect(() => {
     setSearch(urlSearch);
-    setSelectedCategory(urlCategory);
-    setSelectedBrand(urlBrand);
-    setInStockOnly(urlInStock);
-    setSortBy(urlSort);
-    setPage(urlPage);
-  }, [urlSearch, urlCategory, urlBrand, urlInStock, urlSort, urlPage]);
+    setMinPriceInput(urlMinPrice);
+    setMaxPriceInput(urlMaxPrice);
+  }, [urlSearch, urlMinPrice, urlMaxPrice]);
 
-  // URL State Synchronizer
   const updateUrl = React.useCallback(
-    (newFilters: {
+    (overrides: {
       search?: string;
       category?: string;
       brand?: string;
+      size?: string;
+      color?: string;
+      fabric?: string;
+      occasion?: string;
+      minPrice?: string;
+      maxPrice?: string;
+      minDiscount?: number;
       inStock?: boolean;
-      sort?: string;
+      sort?: SortOption;
       page?: number;
     }) => {
-      const q = newFilters.search !== undefined ? newFilters.search : search;
-      const cat = newFilters.category !== undefined ? newFilters.category : selectedCategory;
-      const b = newFilters.brand !== undefined ? newFilters.brand : selectedBrand;
-      const stock = newFilters.inStock !== undefined ? newFilters.inStock : inStockOnly;
-      const s = newFilters.sort !== undefined ? newFilters.sort : sortBy;
-      const p = newFilters.page !== undefined ? newFilters.page : page;
+      const next = {
+        search: overrides.search !== undefined ? overrides.search : urlSearch,
+        category: overrides.category !== undefined ? overrides.category : urlCategory,
+        brand: overrides.brand !== undefined ? overrides.brand : urlBrand,
+        size: overrides.size !== undefined ? overrides.size : urlSize,
+        color: overrides.color !== undefined ? overrides.color : urlColor,
+        fabric: overrides.fabric !== undefined ? overrides.fabric : urlFabric,
+        occasion: overrides.occasion !== undefined ? overrides.occasion : urlOccasion,
+        minPrice: overrides.minPrice !== undefined ? overrides.minPrice : urlMinPrice,
+        maxPrice: overrides.maxPrice !== undefined ? overrides.maxPrice : urlMaxPrice,
+        minDiscount: overrides.minDiscount !== undefined ? overrides.minDiscount : urlMinDiscount,
+        inStock: overrides.inStock !== undefined ? overrides.inStock : urlInStock,
+        sort: overrides.sort !== undefined ? overrides.sort : urlSort,
+        page: overrides.page !== undefined ? overrides.page : 1,
+      };
 
       const params = new URLSearchParams();
-      if (q.trim()) params.set("search", q.trim());
-      if (cat && cat !== "all") params.set("category", cat);
-      if (b && b !== "all") params.set("brand", b);
-      if (stock) params.set("inStock", "true");
-      if (s && s !== "newest") params.set("sort", s);
-      if (p > 1) params.set("page", String(p));
+      if (next.search.trim()) params.set("search", next.search.trim());
+      if (next.category && next.category !== "all") params.set("category", next.category);
+      if (next.brand && next.brand !== "all") params.set("brand", next.brand);
+      if (next.size) params.set("size", next.size);
+      if (next.color) params.set("color", next.color);
+      if (next.fabric) params.set("fabric", next.fabric);
+      if (next.occasion) params.set("occasion", next.occasion);
+      if (next.minPrice) params.set("minPrice", next.minPrice);
+      if (next.maxPrice) params.set("maxPrice", next.maxPrice);
+      if (next.minDiscount > 0) params.set("minDiscount", String(next.minDiscount));
+      if (next.inStock) params.set("inStock", "true");
+      if (next.sort && next.sort !== "newest") params.set("sort", next.sort);
+      if (next.page > 1) params.set("page", String(next.page));
 
-      const queryString = params.toString();
-      router.push(queryString ? `/shop?${queryString}` : "/shop", { scroll: false });
+      const qs = params.toString();
+      router.push(qs ? `/shop?${qs}` : "/shop", { scroll: false });
     },
-    [router, search, selectedCategory, selectedBrand, inStockOnly, sortBy, page]
+    [
+      router,
+      urlSearch,
+      urlCategory,
+      urlBrand,
+      urlSize,
+      urlColor,
+      urlFabric,
+      urlOccasion,
+      urlMinPrice,
+      urlMaxPrice,
+      urlMinDiscount,
+      urlInStock,
+      urlSort,
+    ]
   );
 
-  // Debounced search query sync
-  const [debouncedSearch, setDebouncedSearch] = React.useState(search);
+  // Debounced search -> URL sync
   React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-      if (search !== urlSearch) {
-        updateUrl({ search, page: 1 });
-      }
+    const trimmed = search.trim();
+    if (trimmed === urlSearch.trim()) return;
+    const timer = window.setTimeout(() => {
+      updateUrl({ search: trimmed, page: 1 });
     }, 350);
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [search, urlSearch, updateUrl]);
 
-  // Map sort parameter
-  const sortParams = React.useMemo(() => {
-    if (sortBy === "price_asc") return { sortBy: "price" as const, sortOrder: "asc" as const };
-    if (sortBy === "price_desc") return { sortBy: "price" as const, sortOrder: "desc" as const };
-    if (sortBy === "title") return { sortBy: "title" as const, sortOrder: "asc" as const };
-    return { sortBy: "createdAt" as const, sortOrder: "desc" as const };
-  }, [sortBy]);
+  // Resolve category / brand IDs from slugs or IDs
+  const activeCategories = React.useMemo(
+    () => categories.filter((c) => c.status === "active").sort((a, b) => a.order - b.order),
+    [categories]
+  );
+  const activeBrands = React.useMemo(() => brands.filter((b) => b.status === "active"), [brands]);
 
-  const { data, isLoading } = useProducts({
-    page,
-    limit: 12,
-    search: debouncedSearch || undefined,
-    categoryId: selectedCategory === "all" ? undefined : selectedCategory,
-    brandId: selectedBrand === "all" ? undefined : selectedBrand,
-    sortBy: sortParams.sortBy,
-    sortOrder: sortParams.sortOrder,
-  });
+  const selectedCategoryObj = React.useMemo(
+    () =>
+      urlCategory === "all"
+        ? undefined
+        : activeCategories.find((c) => c.slug === urlCategory || c.id === urlCategory),
+    [activeCategories, urlCategory]
+  );
 
-  const products = React.useMemo(() => {
-    const list = data?.items || [];
-    if (!inStockOnly) return list;
-    return list.filter((p) => p.stock > 0);
-  }, [data?.items, inStockOnly]);
+  const selectedBrandObj = React.useMemo(
+    () =>
+      urlBrand === "all"
+        ? undefined
+        : activeBrands.find((b) => b.slug === urlBrand || b.id === urlBrand),
+    [activeBrands, urlBrand]
+  );
 
-  const totalPages = data?.meta?.totalPages || 1;
-  const totalItems = data?.meta?.total || products.length;
+  const sortConfig = React.useMemo(() => {
+    switch (urlSort) {
+      case "price_asc":
+        return { sortBy: "price", sortOrder: "asc" as const };
+      case "price_desc":
+        return { sortBy: "price", sortOrder: "desc" as const };
+      case "rating":
+        return { sortBy: "averageRating", sortOrder: "desc" as const };
+      case "title":
+        return { sortBy: "title", sortOrder: "asc" as const };
+      default:
+        return { sortBy: "createdAt", sortOrder: "desc" as const };
+    }
+  }, [urlSort]);
 
-  const handleResetFilters = () => {
+  const queryParams = React.useMemo(
+    () => ({
+      page: urlPage,
+      limit: 12,
+      search: urlSearch || undefined,
+      categoryId: selectedCategoryObj?.id,
+      brandId: selectedBrandObj?.id,
+      size: urlSize || undefined,
+      color: urlColor || undefined,
+      fabric: urlFabric || undefined,
+      occasion: urlOccasion || undefined,
+      minPrice: urlMinPrice ? Number(urlMinPrice) : undefined,
+      maxPrice: urlMaxPrice ? Number(urlMaxPrice) : undefined,
+      minDiscount: urlMinDiscount > 0 ? urlMinDiscount : undefined,
+      inStock: urlInStock || undefined,
+      sortBy: sortConfig.sortBy,
+      sortOrder: sortConfig.sortOrder,
+    }),
+    [
+      urlPage,
+      urlSearch,
+      selectedCategoryObj?.id,
+      selectedBrandObj?.id,
+      urlSize,
+      urlColor,
+      urlFabric,
+      urlOccasion,
+      urlMinPrice,
+      urlMaxPrice,
+      urlMinDiscount,
+      urlInStock,
+      sortConfig,
+    ]
+  );
+
+  const { data, isLoading, isError, refetch } = useProducts(queryParams);
+  const products = data?.items || [];
+  const meta = data?.meta;
+
+  const activeFilterChips = React.useMemo(() => {
+    const chips: { key: string; label: string; onClear: () => void }[] = [];
+    if (urlSearch) {
+      chips.push({
+        key: "search",
+        label: `Search: "${urlSearch}"`,
+        onClear: () => {
+          setSearch("");
+          updateUrl({ search: "", page: 1 });
+        },
+      });
+    }
+    if (selectedCategoryObj) {
+      chips.push({
+        key: "category",
+        label: `Category: ${selectedCategoryObj.name}`,
+        onClear: () => updateUrl({ category: "all", page: 1 }),
+      });
+    }
+    if (selectedBrandObj) {
+      chips.push({
+        key: "brand",
+        label: `Brand: ${selectedBrandObj.name}`,
+        onClear: () => updateUrl({ brand: "all", page: 1 }),
+      });
+    }
+    if (urlSize) {
+      chips.push({
+        key: "size",
+        label: `Size: ${urlSize}`,
+        onClear: () => updateUrl({ size: "", page: 1 }),
+      });
+    }
+    if (urlColor) {
+      chips.push({
+        key: "color",
+        label: `Color: ${urlColor}`,
+        onClear: () => updateUrl({ color: "", page: 1 }),
+      });
+    }
+    if (urlFabric) {
+      chips.push({
+        key: "fabric",
+        label: `Fabric: ${urlFabric}`,
+        onClear: () => updateUrl({ fabric: "", page: 1 }),
+      });
+    }
+    if (urlOccasion) {
+      chips.push({
+        key: "occasion",
+        label: `Occasion: ${urlOccasion}`,
+        onClear: () => updateUrl({ occasion: "", page: 1 }),
+      });
+    }
+    if (urlMinPrice || urlMaxPrice) {
+      chips.push({
+        key: "price",
+        label: `Price: ₹${urlMinPrice || "0"} – ${urlMaxPrice ? `₹${urlMaxPrice}` : "Any"}`,
+        onClear: () => {
+          setMinPriceInput("");
+          setMaxPriceInput("");
+          updateUrl({ minPrice: "", maxPrice: "", page: 1 });
+        },
+      });
+    }
+    if (urlMinDiscount > 0) {
+      chips.push({
+        key: "discount",
+        label: `${urlMinDiscount}%+ Off`,
+        onClear: () => updateUrl({ minDiscount: 0, page: 1 }),
+      });
+    }
+    if (urlInStock) {
+      chips.push({
+        key: "inStock",
+        label: "In Stock Only",
+        onClear: () => updateUrl({ inStock: false, page: 1 }),
+      });
+    }
+    return chips;
+  }, [
+    urlSearch,
+    selectedCategoryObj,
+    selectedBrandObj,
+    urlSize,
+    urlColor,
+    urlFabric,
+    urlOccasion,
+    urlMinPrice,
+    urlMaxPrice,
+    urlMinDiscount,
+    urlInStock,
+    updateUrl,
+  ]);
+
+  const clearAllFilters = () => {
     setSearch("");
-    setSelectedCategory("all");
-    setSelectedBrand("all");
-    setInStockOnly(false);
-    setSortBy("newest");
-    setPage(1);
+    setMinPriceInput("");
+    setMaxPriceInput("");
     router.push("/shop", { scroll: false });
   };
 
-  const hasActiveFilters =
-    search !== "" || selectedCategory !== "all" || selectedBrand !== "all" || inStockOnly;
+  const applyPriceFilter = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateUrl({
+      minPrice: minPriceInput.trim(),
+      maxPrice: maxPriceInput.trim(),
+      page: 1,
+    });
+  };
 
-  return (
-    <div className="py-8 md:py-12">
-      <Container size="xl" className="space-y-8">
-        {/* Header Breadcrumb & Title */}
-        <div className="space-y-2">
-          <div className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Storefront Catalog
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-            Explore Clothing &amp; Haute Couture
-          </h1>
-          <p className="text-sm text-muted-foreground max-w-2xl">
-            Browse our complete collection of Indian and contemporary fashion, handcrafted kurtis,
-            festive lehengas, everyday essentials, and modern silhouettes.
-          </p>
-        </div>
-
-        {/* Toolbar: Search, Mobile Filters, and Sorting */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card p-4 shadow-xs">
-          {/* Search Box */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search by title, fabric, or style..."
-              className="pl-10 pr-9 rounded-xl border-border/60"
-            />
-            {search && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  setSearch("");
-                  updateUrl({ search: "", page: 1 });
-                }}
-                className="absolute right-2 top-2 h-7 w-7 text-muted-foreground hover:text-foreground"
-                aria-label="Clear search"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 justify-between sm:justify-end">
-            {/* Mobile Filter Drawer Trigger */}
-            <Drawer open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
-              <DrawerTrigger asChild>
-                <Button variant="outline" size="sm" className="lg:hidden rounded-xl gap-2">
-                  <SlidersHorizontal className="h-4 w-4" />
-                  Filters
-                  {hasActiveFilters && <span className="flex h-2 w-2 rounded-full bg-primary" />}
-                </Button>
-              </DrawerTrigger>
-              <DrawerContent className="p-6 max-h-[85vh]">
-                <DrawerHeader className="px-0 pt-0 pb-4 border-b">
-                  <DrawerTitle className="flex items-center justify-between text-lg font-bold">
-                    <span>Catalog Filters</span>
-                    <DrawerClose asChild>
-                      <Button variant="ghost" size="icon">
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </DrawerClose>
-                  </DrawerTitle>
-                </DrawerHeader>
-
-                <div className="py-6 space-y-6 overflow-y-auto">
-                  {/* Category Filter */}
-                  <div className="space-y-3">
-                    <label className="text-xs font-bold uppercase tracking-wider text-foreground">
-                      Category
-                    </label>
-                    <div className="flex flex-col gap-1.5">
-                      <Button
-                        type="button"
-                        variant={selectedCategory === "all" ? "default" : "ghost"}
-                        size="sm"
-                        onClick={() => {
-                          setSelectedCategory("all");
-                          setPage(1);
-                          updateUrl({ category: "all", page: 1 });
-                        }}
-                        className={cn(
-                          "justify-start text-xs rounded-lg font-medium h-9",
-                          selectedCategory !== "all" && "text-muted-foreground"
-                        )}
-                      >
-                        All Categories
-                      </Button>
-                      {categories.map((c) => (
-                        <Button
-                          key={c.id}
-                          type="button"
-                          variant={selectedCategory === c.id ? "default" : "ghost"}
-                          size="sm"
-                          onClick={() => {
-                            setSelectedCategory(c.id);
-                            setPage(1);
-                            updateUrl({ category: c.id, page: 1 });
-                          }}
-                          className={cn(
-                            "justify-start text-xs rounded-lg font-medium h-9",
-                            selectedCategory !== c.id && "text-muted-foreground"
-                          )}
-                        >
-                          {c.name}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Stock Toggle */}
-                  <div className="flex items-center justify-between pt-4 border-t">
-                    <label htmlFor="mobile-stock-toggle" className="text-sm font-medium">
-                      In Stock Only
-                    </label>
-                    <Switch
-                      id="mobile-stock-toggle"
-                      checked={inStockOnly}
-                      onCheckedChange={(checked) => {
-                        setInStockOnly(checked);
-                        setPage(1);
-                        updateUrl({ inStock: checked, page: 1 });
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t flex gap-3">
-                  <Button
-                    variant="outline"
-                    className="flex-1 rounded-xl"
-                    onClick={handleResetFilters}
-                  >
-                    Reset All
-                  </Button>
-                  <Button className="flex-1 rounded-xl" onClick={() => setMobileFiltersOpen(false)}>
-                    Show Results
-                  </Button>
-                </div>
-              </DrawerContent>
-            </Drawer>
-
-            {/* Sorting Dropdown */}
-            <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-block text-xs text-muted-foreground whitespace-nowrap">
-                Sort by:
-              </span>
-              <Select
-                value={sortBy}
-                onValueChange={(val: "newest" | "price_asc" | "price_desc" | "title") => {
-                  setSortBy(val);
-                  setPage(1);
-                  updateUrl({ sort: val, page: 1 });
-                }}
-              >
-                <SelectTrigger className="w-[180px] rounded-xl text-xs font-medium border-border/60">
-                  <SelectValue placeholder="Sort order" />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  <SelectItem value="newest">Newest Arrivals</SelectItem>
-                  <SelectItem value="price_asc">Price: Low to High</SelectItem>
-                  <SelectItem value="price_desc">Price: High to Low</SelectItem>
-                  <SelectItem value="title">Alphabetical (A-Z)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        {/* Active Filter Chips */}
-        {hasActiveFilters && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs text-muted-foreground">Active Filters:</span>
-            {selectedCategory !== "all" && (
-              <Badge variant="secondary" className="gap-1.5 rounded-full px-3 py-1 text-xs">
-                Category:{" "}
-                {categories.find((c) => c.id === selectedCategory)?.name || selectedCategory}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    setSelectedCategory("all");
-                    setPage(1);
-                    updateUrl({ category: "all", page: 1 });
-                  }}
-                  className="h-4 w-4 p-0 ml-1 hover:text-foreground hover:bg-transparent"
-                  aria-label="Remove category filter"
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              </Badge>
-            )}
-            {selectedBrand !== "all" && (
-              <Badge variant="secondary" className="gap-1.5 rounded-full px-3 py-1 text-xs">
-                Brand: {brands.find((b) => b.id === selectedBrand)?.name || selectedBrand}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    setSelectedBrand("all");
-                    setPage(1);
-                    updateUrl({ brand: "all", page: 1 });
-                  }}
-                  className="h-4 w-4 p-0 ml-1 hover:text-foreground hover:bg-transparent"
-                  aria-label="Remove brand filter"
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              </Badge>
-            )}
-            {inStockOnly && (
-              <Badge variant="secondary" className="gap-1.5 rounded-full px-3 py-1 text-xs">
-                In Stock Only
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    setInStockOnly(false);
-                    setPage(1);
-                    updateUrl({ inStock: false, page: 1 });
-                  }}
-                  className="h-4 w-4 p-0 ml-1 hover:text-foreground hover:bg-transparent"
-                  aria-label="Remove in-stock filter"
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              </Badge>
-            )}
-            {search && (
-              <Badge variant="secondary" className="gap-1.5 rounded-full px-3 py-1 text-xs">
-                Query: &ldquo;{search}&rdquo;
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    setSearch("");
-                    setPage(1);
-                    updateUrl({ search: "", page: 1 });
-                  }}
-                  className="h-4 w-4 p-0 ml-1 hover:text-foreground hover:bg-transparent"
-                  aria-label="Clear search query"
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              </Badge>
-            )}
-            <Button
+  const renderFiltersContent = () => (
+    <div className="space-y-6">
+      {/* Search */}
+      <div className="space-y-2">
+        <label
+          htmlFor="shop-search"
+          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+        >
+          Search Catalog
+        </label>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="shop-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Kurti, lehenga, SKU..."
+            className="h-9 rounded-full pl-8 pr-8 text-xs"
+          />
+          {search ? (
+            <button
               type="button"
-              variant="link"
-              size="sm"
-              onClick={handleResetFilters}
-              className="text-xs font-semibold text-primary p-0 h-auto ml-2 hover:underline"
+              onClick={() => {
+                setSearch("");
+                updateUrl({ search: "", page: 1 });
+              }}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
-              Clear All
-            </Button>
-          </div>
-        )}
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
+      </div>
 
-        {/* Main Grid & Desktop Filter Sidebar */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Desktop Filter Sidebar */}
-          <aside className="hidden lg:block space-y-8 pr-4">
-            {/* Categories */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Fashion Categories
-              </h3>
-              <div className="space-y-1">
-                <Button
+      {/* Categories */}
+      {activeCategories.length > 0 ? (
+        <div className="space-y-2 border-t border-border/60 pt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Categories
+          </h3>
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => updateUrl({ category: "all", page: 1 })}
+              className={cn(
+                "w-full rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
+                urlCategory === "all"
+                  ? "bg-primary/10 font-semibold text-primary"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              )}
+            >
+              All Collections
+            </button>
+            {activeCategories.map((cat) => {
+              const active = urlCategory === cat.slug || urlCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
                   type="button"
-                  variant={selectedCategory === "all" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => {
-                    setSelectedCategory("all");
-                    setPage(1);
-                    updateUrl({ category: "all", page: 1 });
-                  }}
+                  onClick={() => updateUrl({ category: cat.slug, page: 1 })}
                   className={cn(
-                    "w-full justify-between rounded-xl px-3 text-xs font-medium h-9",
-                    selectedCategory !== "all" && "text-muted-foreground"
+                    "w-full rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
+                    active
+                      ? "bg-primary/10 font-semibold text-primary"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   )}
                 >
-                  <span>All Products</span>
-                </Button>
-                {categories.map((c) => (
-                  <Button
-                    key={c.id}
-                    type="button"
-                    variant={selectedCategory === c.id ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => {
-                      setSelectedCategory(c.id);
-                      setPage(1);
-                      updateUrl({ category: c.id, page: 1 });
-                    }}
-                    className={cn(
-                      "w-full justify-between rounded-xl px-3 text-xs font-medium h-9",
-                      selectedCategory !== c.id && "text-muted-foreground"
-                    )}
-                  >
-                    <span>{c.name}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
+                  {cat.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
-            {/* Brands */}
-            {brands.length > 0 && (
-              <div className="space-y-4 pt-4 border-t border-border/60">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                  Fashion Houses &amp; Labels
-                </h3>
-                <div className="space-y-1">
-                  <Button
-                    type="button"
-                    variant={selectedBrand === "all" ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => {
-                      setSelectedBrand("all");
-                      setPage(1);
-                      updateUrl({ brand: "all", page: 1 });
-                    }}
-                    className={cn(
-                      "w-full justify-between rounded-xl px-3 text-xs font-medium h-9",
-                      selectedBrand !== "all" && "text-muted-foreground"
-                    )}
-                  >
-                    <span>All Brands</span>
-                  </Button>
-                  {brands.map((b) => (
-                    <Button
-                      key={b.id}
-                      type="button"
-                      variant={selectedBrand === b.id ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => {
-                        setSelectedBrand(b.id);
-                        setPage(1);
-                        updateUrl({ brand: b.id, page: 1 });
-                      }}
-                      className={cn(
-                        "w-full justify-between rounded-xl px-3 text-xs font-medium h-9",
-                        selectedBrand !== b.id && "text-muted-foreground"
-                      )}
-                    >
-                      <span>{b.name}</span>
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
+      {/* Price Range */}
+      <form onSubmit={applyPriceFilter} className="space-y-3 border-t border-border/60 pt-5">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Price (₹)
+        </h3>
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            type="number"
+            min={0}
+            placeholder="Min ₹"
+            aria-label="Minimum price"
+            value={minPriceInput}
+            onChange={(e) => setMinPriceInput(e.target.value)}
+            className="h-8 text-xs"
+          />
+          <Input
+            type="number"
+            min={0}
+            placeholder="Max ₹"
+            aria-label="Maximum price"
+            value={maxPriceInput}
+            onChange={(e) => setMaxPriceInput(e.target.value)}
+            className="h-8 text-xs"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { label: "Under ₹1,500", min: "", max: "1500" },
+            { label: "₹1,500 – ₹3,000", min: "1500", max: "3000" },
+            { label: "₹3,000+", min: "3000", max: "" },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                setMinPriceInput(preset.min);
+                setMaxPriceInput(preset.max);
+                updateUrl({ minPrice: preset.min, maxPrice: preset.max, page: 1 });
+              }}
+              className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          className="w-full h-8 text-xs rounded-full"
+        >
+          Apply Price
+        </Button>
+      </form>
 
-            {/* Inventory Status Filter */}
-            <div className="pt-4 border-t border-border/60 space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Availability
-              </h3>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="desktop-instock-toggle"
-                  className="text-xs font-medium text-muted-foreground cursor-pointer"
+      {/* Size */}
+      {facets?.sizes?.length ? (
+        <div className="space-y-2.5 border-t border-border/60 pt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Size
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {facets.sizes.map((size) => {
+              const active = urlSize.toLowerCase() === size.toLowerCase();
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => updateUrl({ size: active ? "" : size, page: 1 })}
+                  className={cn(
+                    "min-w-9 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                    active
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-card text-foreground hover:border-primary"
+                  )}
                 >
-                  In Stock Only
-                </label>
-                <Switch
-                  id="desktop-instock-toggle"
-                  checked={inStockOnly}
-                  onCheckedChange={(checked) => {
-                    setInStockOnly(checked);
-                    setPage(1);
-                    updateUrl({ inStock: checked, page: 1 });
-                  }}
-                />
-              </div>
+                  {size}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Color */}
+      {facets?.colors?.length ? (
+        <div className="space-y-2.5 border-t border-border/60 pt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Color
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {facets.colors.map((color) => {
+              const active = urlColor.toLowerCase() === color.toLowerCase();
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => updateUrl({ color: active ? "" : color, page: 1 })}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    active
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-card text-foreground hover:border-primary"
+                  )}
+                >
+                  {color}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Fabric */}
+      {facets?.fabrics?.length ? (
+        <div className="space-y-2 border-t border-border/60 pt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Fabric
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {facets.fabrics.map((fabric) => {
+              const active = urlFabric.toLowerCase() === fabric.toLowerCase();
+              return (
+                <button
+                  key={fabric}
+                  type="button"
+                  onClick={() => updateUrl({ fabric: active ? "" : fabric, page: 1 })}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                    active
+                      ? "border-primary bg-primary/10 font-semibold text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {fabric}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Occasion */}
+      {facets?.occasions?.length ? (
+        <div className="space-y-2 border-t border-border/60 pt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Occasion
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {facets.occasions.map((occ) => {
+              const active = urlOccasion.toLowerCase() === occ.toLowerCase();
+              return (
+                <button
+                  key={occ}
+                  type="button"
+                  onClick={() => updateUrl({ occasion: active ? "" : occ, page: 1 })}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                    active
+                      ? "border-primary bg-primary/10 font-semibold text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {occ}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Brands */}
+      {activeBrands.length > 0 ? (
+        <div className="space-y-2 border-t border-border/60 pt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Ateliers &amp; Brands
+          </h3>
+          <Select value={urlBrand} onValueChange={(val) => updateUrl({ brand: val, page: 1 })}>
+            <SelectTrigger className="h-9 text-xs">
+              <SelectValue placeholder="All brands" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Brands</SelectItem>
+              {activeBrands.map((b) => (
+                <SelectItem key={b.id} value={b.slug}>
+                  {b.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+
+      {/* Discount */}
+      <div className="space-y-2 border-t border-border/60 pt-5">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Discount
+        </h3>
+        <div className="flex flex-wrap gap-1.5">
+          {[0, 10, 20, 30, 50].map((pct) => {
+            const active = urlMinDiscount === pct;
+            return (
+              <button
+                key={pct}
+                type="button"
+                onClick={() => updateUrl({ minDiscount: pct, page: 1 })}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                  active
+                    ? "border-foreground bg-foreground text-background font-semibold"
+                    : "border-border text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {pct === 0 ? "All" : `${pct}%+`}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Availability */}
+      <div className="flex items-center justify-between border-t border-border/60 pt-5">
+        <label htmlFor="in-stock-toggle" className="text-xs font-medium text-foreground">
+          In Stock Only
+        </label>
+        <Switch
+          id="in-stock-toggle"
+          checked={urlInStock}
+          onCheckedChange={(checked) => updateUrl({ inStock: checked, page: 1 })}
+        />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="bg-background pb-16">
+      <Container size="xl" className="py-6 sm:py-8 space-y-6">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground"
+        >
+          <Link href="/" className="hover:text-foreground transition-colors">
+            Home
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <Link href="/shop" className="hover:text-foreground transition-colors">
+            Shop
+          </Link>
+          {selectedCategoryObj ? (
+            <>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <span className="font-medium text-foreground">{selectedCategoryObj.name}</span>
+            </>
+          ) : null}
+        </nav>
+
+        {/* Catalog Editorial Heading (Matching Homepage Typography) */}
+        <header className="space-y-2 border-b border-border/60 pb-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+            STORE COLLECTION
+          </p>
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            {selectedCategoryObj ? selectedCategoryObj.name : "Discover Your Signature Style"}
+          </h1>
+          <p className="max-w-2xl text-sm text-muted-foreground leading-relaxed">
+            {selectedCategoryObj?.description ||
+              "Explore thoughtfully curated Indian ethnic wear, contemporary silhouettes, festive collections, and timeless traditional designs."}
+          </p>
+        </header>
+
+        {/* Horizontal Category Discovery Strip */}
+        {activeCategories.length > 0 ? (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => updateUrl({ category: "all", page: 1 })}
+              className={cn(
+                "shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors",
+                urlCategory === "all"
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-card text-foreground hover:border-primary/50"
+              )}
+            >
+              All Products
+            </button>
+            {activeCategories.map((cat) => {
+              const active = urlCategory === cat.slug || urlCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => updateUrl({ category: cat.slug, page: 1 })}
+                  className={cn(
+                    "shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors",
+                    active
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-card text-foreground hover:border-primary/50"
+                  )}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* Two-Column Catalog Layout */}
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_1fr]">
+          {/* Desktop Sticky Filter Sidebar */}
+          <aside className="hidden lg:block sticky top-24 rounded-2xl border border-border/70 bg-card p-5 max-h-[calc(100vh-7rem)] overflow-y-auto">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">Filters</h2>
+              {activeFilterChips.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="text-[11px] font-medium text-primary hover:underline"
+                >
+                  Clear all
+                </button>
+              ) : null}
             </div>
+            {renderFiltersContent()}
           </aside>
 
-          {/* Product Grid Area */}
-          <main className="lg:col-span-3 space-y-8">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>
-                Showing <strong className="text-foreground">{products.length}</strong> of{" "}
-                <strong className="text-foreground">{totalItems}</strong> products
-              </span>
+          {/* Main Product Area */}
+          <div className="min-w-0 space-y-5">
+            {/* Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3">
+              <div
+                className="flex items-center gap-2 text-xs text-muted-foreground"
+                aria-live="polite"
+              >
+                <span className="font-semibold text-foreground tabular-nums">
+                  {meta?.total ?? products.length}
+                </span>
+                <span>{(meta?.total ?? products.length) === 1 ? "product" : "products"} found</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* Mobile Filter Drawer */}
+                <Drawer open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+                  <DrawerTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="lg:hidden h-9 gap-1.5 rounded-full text-xs"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      Filters
+                      {activeFilterChips.length > 0 ? (
+                        <Badge className="ml-1 h-4 px-1.5 text-[10px]">
+                          {activeFilterChips.length}
+                        </Badge>
+                      ) : null}
+                    </Button>
+                  </DrawerTrigger>
+                  <DrawerContent className="max-h-[85vh]">
+                    <DrawerHeader className="flex flex-row items-center justify-between border-b border-border">
+                      <DrawerTitle>Filter Products</DrawerTitle>
+                      <DrawerClose asChild>
+                        <Button variant="ghost" size="sm" className="text-xs">
+                          Done
+                        </Button>
+                      </DrawerClose>
+                    </DrawerHeader>
+                    <div className="overflow-y-auto p-5">{renderFiltersContent()}</div>
+                  </DrawerContent>
+                </Drawer>
+
+                {/* Sort Select */}
+                <Select
+                  value={urlSort}
+                  onValueChange={(val) => updateUrl({ sort: val as SortOption, page: 1 })}
+                >
+                  <SelectTrigger className="h-9 w-44 rounded-full text-xs">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="newest">Newest First</SelectItem>
+                    <SelectItem value="price_asc">Price: Low to High</SelectItem>
+                    <SelectItem value="price_desc">Price: High to Low</SelectItem>
+                    <SelectItem value="rating">Top Rated</SelectItem>
+                    <SelectItem value="title">Name: A to Z</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {/* Desktop Grid Density */}
+                <div className="hidden xl:flex items-center rounded-full border border-border p-0.5">
+                  <Button
+                    type="button"
+                    variant={gridColumns === 3 ? "secondary" : "ghost"}
+                    size="icon"
+                    className="h-7 w-7 rounded-full"
+                    onClick={() => setGridColumns(3)}
+                    aria-label="3 columns"
+                  >
+                    <Grid3x3 className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={gridColumns === 4 ? "secondary" : "ghost"}
+                    size="icon"
+                    className="h-7 w-7 rounded-full"
+                    onClick={() => setGridColumns(4)}
+                    aria-label="4 columns"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
             </div>
 
-            <ProductGrid
-              products={products}
-              categories={categories}
-              loading={isLoading}
-              columns={3}
-              onResetFilters={handleResetFilters}
-            />
-
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-2 pt-8 border-t border-border/40">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const prevPage = Math.max(1, page - 1);
-                    setPage(prevPage);
-                    updateUrl({ page: prevPage });
-                  }}
-                  disabled={page <= 1}
-                  className="rounded-xl text-xs"
-                >
-                  Previous
-                </Button>
-
-                {Array.from({ length: totalPages }).map((_, i) => {
-                  const pNum = i + 1;
-                  return (
-                    <Button
-                      key={pNum}
-                      variant={page === pNum ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => {
-                        setPage(pNum);
-                        updateUrl({ page: pNum });
-                      }}
-                      className="h-8 w-8 rounded-xl p-0 text-xs font-semibold"
+            {/* Applied Filter Chips */}
+            {activeFilterChips.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {activeFilterChips.map((chip) => (
+                  <Badge
+                    key={chip.key}
+                    variant="secondary"
+                    className="gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
+                  >
+                    <span>{chip.label}</span>
+                    <button
+                      type="button"
+                      onClick={chip.onClear}
+                      aria-label={`Remove ${chip.label}`}
+                      className="hover:text-destructive"
                     >
-                      {pNum}
-                    </Button>
-                  );
-                })}
-
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
                 <Button
-                  variant="outline"
+                  type="button"
+                  variant="ghost"
                   size="sm"
-                  onClick={() => {
-                    const nextPage = Math.min(totalPages, page + 1);
-                    setPage(nextPage);
-                    updateUrl({ page: nextPage });
-                  }}
-                  disabled={page >= totalPages}
-                  className="rounded-xl text-xs"
+                  onClick={clearAllFilters}
+                  className="h-7 rounded-full text-xs text-muted-foreground hover:text-foreground"
                 >
-                  Next
+                  Clear all
                 </Button>
               </div>
+            ) : null}
+
+            {/* Error State */}
+            {isError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-border bg-card py-16 text-center">
+                <p className="text-sm font-semibold text-foreground">
+                  Unable to load catalog products
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => refetch()}
+                  className="gap-1.5 rounded-full"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <ProductGrid
+                products={products}
+                categories={activeCategories}
+                loading={isLoading}
+                columns={gridColumns}
+                onResetFilters={activeFilterChips.length > 0 ? clearAllFilters : undefined}
+              />
             )}
-          </main>
+
+            {/* Pagination */}
+            {meta && meta.totalPages > 1 ? (
+              <div className="flex items-center justify-between border-t border-border/60 pt-6 text-xs">
+                <span className="text-muted-foreground">
+                  Page {meta.page} of {meta.totalPages}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    disabled={meta.page <= 1}
+                    onClick={() => updateUrl({ page: meta.page - 1 })}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    disabled={meta.page >= meta.totalPages}
+                    onClick={() => updateUrl({ page: meta.page + 1 })}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
       </Container>
     </div>

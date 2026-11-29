@@ -87,7 +87,25 @@ export function errorHandler(err: Error, req: Request, res: Response, _next: Nex
       },
     ];
   }
-  // 4. Mongoose CastError (invalid ObjectId or type casting failure)
+  // 4. Mongoose ValidationError
+  else if (err.name === "ValidationError" && "errors" in err) {
+    statusCode = 422;
+    code = "VALIDATION_ERROR";
+    message = "Please review the submitted information.";
+
+    const mongooseErrors = (err as unknown as { errors?: Record<string, { message?: string }> })
+      .errors;
+    if (mongooseErrors) {
+      details = Object.entries(mongooseErrors).map(([field, fieldErr]) => ({
+        field,
+        code: "invalid_value",
+        message: isSafeUserFacingMessage(fieldErr?.message || "")
+          ? fieldErr.message!
+          : "Invalid value provided.",
+      }));
+    }
+  }
+  // 5. Mongoose CastError (invalid ObjectId or type casting failure)
   else if (err.name === "CastError") {
     statusCode = 400;
     code = "INVALID_ID";
@@ -102,7 +120,16 @@ export function errorHandler(err: Error, req: Request, res: Response, _next: Nex
       },
     ];
   }
-  // 5. Malformed JSON payload
+  // 6. Payload too large (express.json limit exceeded)
+  else if (
+    (err as { type?: string; status?: number }).type === "entity.too.large" ||
+    (err as { status?: number }).status === 413
+  ) {
+    statusCode = 413;
+    code = "PAYLOAD_TOO_LARGE";
+    message = "Request payload is too large. Please use smaller images or image URLs.";
+  }
+  // 7. Malformed JSON payload
   else if (
     err.name === "SyntaxError" &&
     "status" in err &&

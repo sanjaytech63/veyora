@@ -1,11 +1,15 @@
 import { HeroSlide, IHeroSlide } from "../models/hero-slide.model";
 import { PromotionalBanner, IPromotionalBanner } from "../models/promotional-banner.model";
 import { HomepageConfig } from "../models/homepage-config.model";
+import { HomepageVersion } from "../models/homepage-version.model";
 import { Category } from "../../catalog/models/category.model";
+import { Collection } from "../../catalog/models/collection.model";
+import { Brand } from "../../catalog/models/brand.model";
 import { Product } from "../../catalog/models/product.model";
 import { catalogCacheService } from "../../catalog/services/catalog-cache.service";
 import { productService } from "../../catalog/services/product.service";
 import { SystemService } from "../../system/system.service";
+import { merchandisingService } from "./merchandising.service";
 import { NotFoundError } from "@veyora/utils";
 import type {
   HeroSlide as HeroSlideDto,
@@ -13,9 +17,12 @@ import type {
   StorefrontCategory,
   StorefrontHomepageData,
   HomepageSectionConfig,
+  HomepageAdminStateDto,
   TrustBenefit,
   Product as ProductDto,
   StorefrontProductFilter,
+  Collection as CollectionDto,
+  Brand as BrandDto,
 } from "@veyora/types";
 import type {
   CreateHeroSlideInput,
@@ -198,29 +205,69 @@ export class StorefrontService {
   }
 
   private async getProductsForSection(
-    filter: StorefrontProductFilter = "featured",
-    limit = 8
+    section: HomepageSectionConfig,
+    previouslyShownIds: string[] = []
   ): Promise<ProductDto[]> {
+    const filter: StorefrontProductFilter =
+      section.productFilter ||
+      (section.type === "deals"
+        ? "deals"
+        : section.type === "new-arrivals"
+          ? "new-arrivals"
+          : section.type === "top-selling"
+            ? "top-selling"
+            : section.type === "recommended-products"
+              ? "recommended"
+              : "featured");
+
+    const limit = section.limit || 8;
+    const excludedProductIds = [
+      ...(section.excludedProductIds || []),
+      ...(section.deduplicateAdjacent ? previouslyShownIds : []),
+    ];
+
+    if (filter === "deals" || filter === "sale") {
+      return merchandisingService.getDealsProducts({
+        limit,
+        categoryIds: section.categoryIds,
+        minDiscountPercent: section.minDiscountPercent,
+        productIds: section.selectionMode === "manual" ? section.productIds : undefined,
+        excludedProductIds,
+      });
+    }
+
+    if (filter === "new-arrivals") {
+      return merchandisingService.getNewArrivalsProducts({
+        limit,
+        categoryIds: section.categoryIds,
+        productIds: section.selectionMode === "manual" ? section.productIds : undefined,
+        excludedProductIds,
+      });
+    }
+
+    if (filter === "top-selling" || filter === "bestseller") {
+      return merchandisingService.getTopSellingProducts({
+        limit,
+        windowDays: section.rankingWindowDays ?? 30,
+        categoryIds: section.categoryIds,
+        excludedProductIds,
+      });
+    }
+
+    if (filter === "recommended") {
+      return merchandisingService.getRecommendedProducts({
+        limit,
+        categoryId: section.categoryIds?.[0],
+        excludedProductIds,
+      });
+    }
+
     if (filter === "featured") {
       const tagged = await productService.getProducts(
         { status: "active", tag: "featured", limit, page: 1 },
         false
       );
       if (tagged.items.length > 0) return tagged.items;
-    }
-
-    if (filter === "bestseller") {
-      const result = await productService.getProducts(
-        {
-          status: "active",
-          sortBy: "reviewCount",
-          sortOrder: "desc",
-          limit,
-          page: 1,
-        },
-        false
-      );
-      return result.items;
     }
 
     if (filter === "trending") {
@@ -237,14 +284,6 @@ export class StorefrontService {
       return result.items;
     }
 
-    if (filter === "sale") {
-      const res = await productService.getProducts(
-        { status: "active", limit: Math.max(limit * 2, 24), page: 1 },
-        false
-      );
-      return res.items.filter((p) => p.hasActiveDiscount).slice(0, limit);
-    }
-
     const result = await productService.getProducts(
       {
         status: "active",
@@ -258,50 +297,112 @@ export class StorefrontService {
     return result.items;
   }
 
+  private isWithinSchedule(
+    startsAt?: string | null,
+    endsAt?: string | null,
+    now = new Date()
+  ): boolean {
+    if (startsAt && new Date(startsAt) > now) return false;
+    if (endsAt && new Date(endsAt) < now) return false;
+    return true;
+  }
+
   async getHomepageData(): Promise<StorefrontHomepageData> {
     const cacheKey = "storefront:homepage";
     const cached = await catalogCacheService.get<StorefrontHomepageData>(cacheKey);
     if (cached) return cached;
 
     const now = new Date();
-    const [configDoc, heroSlides, categories, promotionalBanners, storeSettings] =
-      await Promise.all([
-        HomepageConfig.findOne({ key: "default" }).lean().exec(),
-        this.getActiveHeroSlides(now),
-        this.getStorefrontCategories(),
-        this.getActivePromotionalBanners(now),
-        SystemService.getSettings().catch(() => undefined),
-      ]);
+    const [
+      configDoc,
+      heroSlides,
+      categories,
+      promotionalBanners,
+      storeSettings,
+      activeFlashSale,
+      collectionDocs,
+      brandDocs,
+    ] = await Promise.all([
+      HomepageConfig.findOne({ key: "default" }).lean().exec(),
+      this.getActiveHeroSlides(now),
+      this.getStorefrontCategories(),
+      this.getActivePromotionalBanners(now),
+      SystemService.getSettings().catch(() => undefined),
+      merchandisingService.getActiveFlashSale(now).catch(() => null),
+      Collection.find({ status: "active" }).sort({ createdAt: -1 }).limit(8).lean().exec(),
+      Brand.find({ status: "active" }).limit(12).lean().exec(),
+    ]);
 
     const sections: HomepageSectionConfig[] = (
       configDoc?.sections && configDoc.sections.length > 0 ? configDoc.sections : DEFAULT_SECTIONS
     )
-      .filter((s) => s.isActive)
+      .filter((s) => s.isActive && this.isWithinSchedule(s.startsAt, s.endsAt, now))
       .sort((a, b) => a.position - b.position);
 
     const trustBenefits: TrustBenefit[] = (configDoc?.trustBenefits || [])
       .filter((b) => b.isActive)
       .sort((a, b) => a.position - b.position);
 
-    const productSectionConfigs = sections.filter((s) => s.type === "products");
-    const productEntries = await Promise.all(
-      productSectionConfigs.map(async (section) => {
-        const items = await this.getProductsForSection(
-          section.productFilter || "featured",
-          section.limit || 8
-        );
-        return [section.id, items] as const;
-      })
-    );
+    const productSectionTypes = new Set([
+      "products",
+      "deals",
+      "new-arrivals",
+      "top-selling",
+      "recommended-products",
+    ]);
+    const productSectionConfigs = sections.filter((s) => productSectionTypes.has(s.type));
+    const productSections: Record<string, ProductDto[]> = {};
+    let previouslyShownIds: string[] = [];
 
-    const productSections: Record<string, ProductDto[]> = Object.fromEntries(productEntries);
+    for (const section of productSectionConfigs) {
+      const items = await this.getProductsForSection(section, previouslyShownIds);
+      productSections[section.id] = items;
+      previouslyShownIds = items.map((i) => i.id);
+    }
+
+    const featuredCollections: CollectionDto[] = collectionDocs.map((c) => ({
+      id: c._id.toString(),
+      name: c.name,
+      slug: c.slug,
+      tagline: c.tagline || "",
+      description: c.description || "",
+      season: c.season || "",
+      image: c.image || "",
+      status: c.status,
+      productIds: (c.productIds || []).map((id) => id.toString()),
+      createdAt: c.createdAt?.toISOString?.() || now.toISOString(),
+      updatedAt: c.updatedAt?.toISOString?.() || now.toISOString(),
+    }));
+
+    const featuredBrands: BrandDto[] = brandDocs.map((b) => ({
+      id: b._id.toString(),
+      name: b.name,
+      slug: b.slug,
+      description: b.description || "",
+      logo: b.logo || "",
+      status: b.status,
+      createdAt: b.createdAt?.toISOString?.() || now.toISOString(),
+      updatedAt: b.updatedAt?.toISOString?.() || now.toISOString(),
+    }));
+
+    const announcement =
+      configDoc?.announcement &&
+      configDoc.announcement.enabled &&
+      configDoc.announcement.text &&
+      this.isWithinSchedule(configDoc.announcement.startsAt, configDoc.announcement.endsAt, now)
+        ? configDoc.announcement
+        : undefined;
 
     const payload: StorefrontHomepageData = {
       sections,
       heroSlides,
       categories,
+      featuredCollections,
+      featuredBrands,
       promotionalBanners,
       trustBenefits,
+      announcement,
+      activeFlashSale,
       productSections,
       storeSettings: storeSettings
         ? {
@@ -441,7 +542,13 @@ export class StorefrontService {
       {
         $set: {
           sections: input.sections,
-          ...(input.trustBenefits ? { trustBenefits: input.trustBenefits } : {}),
+          draftSections: input.sections,
+          ...(input.trustBenefits
+            ? { trustBenefits: input.trustBenefits, draftTrustBenefits: input.trustBenefits }
+            : {}),
+          ...(input.announcement
+            ? { announcement: input.announcement, draftAnnouncement: input.announcement }
+            : {}),
         },
       },
       { new: true, upsert: true, runValidators: true }
@@ -450,7 +557,170 @@ export class StorefrontService {
     return {
       sections: doc.sections,
       trustBenefits: doc.trustBenefits,
+      announcement: doc.announcement,
     };
+  }
+
+  async getAdminHomepageState(): Promise<HomepageAdminStateDto> {
+    const [doc, versions] = await Promise.all([
+      HomepageConfig.findOne({ key: "default" }).lean().exec(),
+      HomepageVersion.find({ homepageKey: "default" })
+        .sort({ version: -1 })
+        .limit(15)
+        .lean()
+        .exec(),
+    ]);
+
+    const publishedSections =
+      doc?.sections && doc.sections.length > 0 ? doc.sections : DEFAULT_SECTIONS;
+    const draftSections =
+      doc?.draftSections && doc.draftSections.length > 0 ? doc.draftSections : publishedSections;
+    const publishedTrustBenefits = doc?.trustBenefits || [];
+    const draftTrustBenefits =
+      doc?.draftTrustBenefits && doc.draftTrustBenefits.length > 0
+        ? doc.draftTrustBenefits
+        : publishedTrustBenefits;
+
+    const hasUnpublishedDraft =
+      JSON.stringify(publishedSections) !== JSON.stringify(draftSections) ||
+      JSON.stringify(publishedTrustBenefits) !== JSON.stringify(draftTrustBenefits) ||
+      JSON.stringify(doc?.announcement || null) !==
+        JSON.stringify(doc?.draftAnnouncement || doc?.announcement || null);
+
+    return {
+      publishedVersion: doc?.publishedVersion ?? 1,
+      lastPublishedAt: doc?.publishedAt ? doc.publishedAt.toISOString() : undefined,
+      hasUnpublishedDraft,
+      publishedSections,
+      draftSections,
+      publishedTrustBenefits,
+      draftTrustBenefits,
+      publishedAnnouncement: doc?.announcement,
+      draftAnnouncement: doc?.draftAnnouncement || doc?.announcement,
+      versions: versions.map((v) => ({
+        id: v._id.toString(),
+        version: v.version,
+        sections: v.sections,
+        trustBenefits: v.trustBenefits,
+        announcement: v.announcement,
+        publishedBy: v.publishedBy || undefined,
+        publishedAt: v.publishedAt.toISOString(),
+        note: v.note || undefined,
+      })),
+    };
+  }
+
+  async saveHomepageDraft(input: UpdateHomepageConfigInput): Promise<HomepageAdminStateDto> {
+    await HomepageConfig.findOneAndUpdate(
+      { key: "default" },
+      {
+        $set: {
+          draftSections: input.sections,
+          ...(input.trustBenefits ? { draftTrustBenefits: input.trustBenefits } : {}),
+          ...(input.announcement ? { draftAnnouncement: input.announcement } : {}),
+        },
+        $setOnInsert: {
+          sections: DEFAULT_SECTIONS,
+          trustBenefits: [],
+        },
+      },
+      { new: true, upsert: true, runValidators: true }
+    );
+    return this.getAdminHomepageState();
+  }
+
+  async publishHomepage(actorEmail?: string, note?: string): Promise<HomepageAdminStateDto> {
+    const doc = await HomepageConfig.findOne({ key: "default" });
+    const nextSections =
+      doc?.draftSections && doc.draftSections.length > 0
+        ? doc.draftSections
+        : doc?.sections && doc.sections.length > 0
+          ? doc.sections
+          : DEFAULT_SECTIONS;
+    const nextBenefits =
+      doc?.draftTrustBenefits && doc.draftTrustBenefits.length > 0
+        ? doc.draftTrustBenefits
+        : doc?.trustBenefits || [];
+    const nextAnnouncement = doc?.draftAnnouncement || doc?.announcement;
+    const nextVersion = (doc?.publishedVersion ?? 0) + 1;
+    const now = new Date();
+
+    await HomepageConfig.findOneAndUpdate(
+      { key: "default" },
+      {
+        $set: {
+          sections: nextSections,
+          draftSections: nextSections,
+          trustBenefits: nextBenefits,
+          draftTrustBenefits: nextBenefits,
+          ...(nextAnnouncement
+            ? { announcement: nextAnnouncement, draftAnnouncement: nextAnnouncement }
+            : {}),
+          publishedVersion: nextVersion,
+          publishedAt: now,
+          publishedBy: actorEmail || "admin",
+        },
+      },
+      { new: true, upsert: true }
+    );
+
+    await HomepageVersion.create({
+      homepageKey: "default",
+      version: nextVersion,
+      sections: nextSections,
+      trustBenefits: nextBenefits,
+      announcement: nextAnnouncement,
+      publishedBy: actorEmail || "admin",
+      publishedAt: now,
+      note: note || `Published version v${nextVersion}`,
+    });
+
+    await catalogCacheService.invalidatePattern("storefront:*");
+    return this.getAdminHomepageState();
+  }
+
+  async rollbackHomepage(versionId: string, actorEmail?: string): Promise<HomepageAdminStateDto> {
+    const versionDoc = await HomepageVersion.findById(versionId).lean();
+    if (!versionDoc) {
+      throw new NotFoundError("Homepage version not found.", undefined, "VERSION_NOT_FOUND");
+    }
+
+    const current = await HomepageConfig.findOne({ key: "default" }).lean();
+    const nextVersion = (current?.publishedVersion ?? 0) + 1;
+    const now = new Date();
+
+    await HomepageConfig.findOneAndUpdate(
+      { key: "default" },
+      {
+        $set: {
+          sections: versionDoc.sections,
+          draftSections: versionDoc.sections,
+          trustBenefits: versionDoc.trustBenefits || [],
+          draftTrustBenefits: versionDoc.trustBenefits || [],
+          ...(versionDoc.announcement
+            ? { announcement: versionDoc.announcement, draftAnnouncement: versionDoc.announcement }
+            : {}),
+          publishedVersion: nextVersion,
+          publishedAt: now,
+          publishedBy: actorEmail || "admin",
+        },
+      },
+      { new: true, upsert: true }
+    );
+
+    await HomepageVersion.create({
+      homepageKey: "default",
+      version: nextVersion,
+      sections: versionDoc.sections,
+      trustBenefits: versionDoc.trustBenefits || [],
+      announcement: versionDoc.announcement,
+      publishedBy: actorEmail || "admin",
+      publishedAt: now,
+      note: `Rollback to v${versionDoc.version}`,
+    });
+
+    await catalogCacheService.invalidatePattern("storefront:*");
+    return this.getAdminHomepageState();
   }
 }
 

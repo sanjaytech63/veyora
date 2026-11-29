@@ -9,6 +9,13 @@ import { useUpdateProfile } from "@/hooks/use-profile";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { LoaderCircle, Check, RotateCcw } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 
@@ -37,6 +44,8 @@ export function ProfileForm({ profile }: ProfileFormProps) {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isDirty },
   } = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema),
@@ -129,33 +138,49 @@ export function ProfileForm({ profile }: ProfileFormProps) {
               <label htmlFor="gender" className="text-xs font-semibold text-foreground">
                 Gender
               </label>
-              <select
-                id="gender"
-                className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                {...register("gender")}
+              <Select
+                value={watch("gender") || "none"}
+                onValueChange={(val) =>
+                  setValue(
+                    "gender",
+                    val === "none" ? undefined : (val as UpdateProfileInput["gender"]),
+                    { shouldDirty: true }
+                  )
+                }
               >
-                <option value="">Select gender</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="other">Other</option>
-                <option value="prefer_not_to_say">Prefer not to say</option>
-              </select>
+                <SelectTrigger id="gender" className="w-full h-9 rounded-xl text-xs">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Select gender</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                  <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="language" className="text-xs font-semibold text-foreground">
                 Preferred Language
               </label>
-              <select
-                id="language"
-                className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                {...register("preferences.language")}
+              <Select
+                value={watch("preferences.language") || "en"}
+                onValueChange={(val) =>
+                  setValue("preferences.language", val, { shouldDirty: true })
+                }
               >
-                <option value="en">English (US)</option>
-                <option value="en-GB">English (UK)</option>
-                <option value="hi">Hindi (हिंदी)</option>
-                <option value="fr">French (Français)</option>
-              </select>
+                <SelectTrigger id="language" className="w-full h-9 rounded-xl text-xs">
+                  <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">English (US)</SelectItem>
+                  <SelectItem value="en-GB">English (UK)</SelectItem>
+                  <SelectItem value="hi">Hindi (हिंदी)</SelectItem>
+                  <SelectItem value="fr">French (Français)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

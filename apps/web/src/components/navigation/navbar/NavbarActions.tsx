@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SearchTrigger } from "../search/SearchTrigger";
 import { ThemeToggle } from "@/components/common/theme-toggle";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import {
   DropdownMenu,
@@ -119,9 +120,11 @@ export function NavbarActions({ onOpenSearch, className }: NavbarActionsProps) {
               aria-label="User account menu"
             >
               {user.avatar?.secureUrl ? (
-                <img
+                <OptimizedImage
                   src={user.avatar.secureUrl}
                   alt={`${user.firstName} ${user.lastName}`.trim() || "User avatar"}
+                  width={32}
+                  height={32}
                   className="h-8 w-8 rounded-full object-cover"
                 />
               ) : (

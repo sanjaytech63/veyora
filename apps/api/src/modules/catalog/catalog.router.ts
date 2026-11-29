@@ -42,6 +42,7 @@ router.get(
   validate({ query: productQuerySchema }),
   productController.listProducts.bind(productController)
 );
+router.get("/products/facets", productController.getFacets.bind(productController));
 router.get("/products/:idOrSlug", productController.getProduct.bind(productController));
 
 // ==========================================

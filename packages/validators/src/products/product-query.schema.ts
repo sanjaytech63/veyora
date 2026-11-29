@@ -20,6 +20,11 @@ export const productQuerySchema = paginationQuerySchema.extend({
     .optional(),
   minRating: z.coerce.number().min(0).max(5).optional(),
   tag: z.string().trim().optional(),
+  size: z.string().trim().optional(),
+  color: z.string().trim().optional(),
+  fabric: z.string().trim().optional(),
+  occasion: z.string().trim().optional(),
+  minDiscount: z.coerce.number().min(0).max(95).optional(),
 });
 
 export type ProductQueryInput = z.input<typeof productQuerySchema>;

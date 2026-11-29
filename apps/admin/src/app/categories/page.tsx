@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { PageContainer } from "@/components/layout/page-container";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +43,11 @@ import {
   Folder,
   FolderPlus,
   ArrowRight,
+  Upload,
+  X,
+  Image as ImageIcon,
 } from "lucide-react";
+import { compressImageFile } from "@/components/products/product-images-card";
 
 export default function CategoriesPage() {
   const [categories, setCategories] = React.useState<Category[]>([]);
@@ -59,6 +64,27 @@ export default function CategoriesPage() {
   const [order, setOrder] = React.useState<number>(0);
   const [status, setStatus] = React.useState<"active" | "inactive">("active");
   const [submitting, setSubmitting] = React.useState(false);
+  const [uploadingImage, setUploadingImage] = React.useState(false);
+  const imageInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const compressed = await compressImageFile(file);
+      if (compressed) {
+        setImage(compressed);
+      }
+    } catch {
+      notifyWarning("Failed to process selected image.");
+    } finally {
+      setUploadingImage(false);
+      if (imageInputRef.current) {
+        imageInputRef.current.value = "";
+      }
+    }
+  };
 
   const loadCategories = React.useCallback(async () => {
     setLoading(true);
@@ -226,15 +252,25 @@ export default function CategoriesPage() {
                     return (
                       <TableRow key={cat.id}>
                         <TableCell className="font-medium">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2.5">
                             {cat.parentId ? (
                               <>
-                                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground ml-3" />
-                                <Folder className="h-4 w-4 text-muted-foreground" />
+                                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground ml-3 shrink-0" />
+                                <Folder className="h-4 w-4 text-muted-foreground shrink-0" />
                               </>
                             ) : (
-                              <FolderPlus className="h-4 w-4 text-primary" />
+                              <FolderPlus className="h-4 w-4 text-primary shrink-0" />
                             )}
+                            {cat.image ? (
+                              <Image
+                                src={cat.image}
+                                alt={cat.name}
+                                width={32}
+                                height={32}
+                                unoptimized
+                                className="h-8 w-8 rounded-full object-cover object-top border border-border shrink-0"
+                              />
+                            ) : null}
                             <span>{cat.name}</span>
                           </div>
                         </TableCell>
@@ -339,6 +375,65 @@ export default function CategoriesPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium">Category Image</label>
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageUpload}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={uploadingImage}
+                  onClick={() => imageInputRef.current?.click()}
+                  className="h-7 text-xs gap-1.5"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingImage ? "Processing..." : "Upload Image"}
+                </Button>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="relative h-14 w-14 rounded-full border border-border bg-muted flex items-center justify-center overflow-hidden shrink-0">
+                  {image.trim() ? (
+                    <Image
+                      src={image}
+                      alt={name || "Category preview"}
+                      width={56}
+                      height={56}
+                      unoptimized
+                      className="h-full w-full object-cover object-top"
+                    />
+                  ) : (
+                    <ImageIcon className="h-5 w-5 text-muted-foreground/60" />
+                  )}
+                </div>
+                <div className="flex-1 flex items-center gap-2">
+                  <Input
+                    placeholder="Paste image URL or upload a file"
+                    value={image}
+                    onChange={(e) => setImage(e.target.value)}
+                  />
+                  {image.trim() && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive"
+                      onClick={() => setImage("")}
+                      aria-label="Remove category image"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">

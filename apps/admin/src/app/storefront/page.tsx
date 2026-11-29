@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { PageContainer } from "@/components/layout/page-container";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,10 +38,18 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { adminStorefrontApi } from "@/lib/api/admin-storefront-api";
 import { notifyApiError, notifyApiSuccess } from "@/lib/notifications";
+import {
+  FlashSalesPanel,
+  CampaignsPanel,
+  HomepageAnalyticsPanel,
+} from "@/components/storefront/merchandising-tabs";
 import type {
   HeroSlide,
   PromotionalBanner,
   HomepageSectionConfig,
+  HomepageSectionType,
+  HomepageAdminStateDto,
+  AnnouncementBarConfig,
   TrustBenefit,
   StorefrontProductFilter,
 } from "@veyora/types";
@@ -54,6 +63,13 @@ import {
   Trash2,
   Upload,
   XIcon,
+  Zap,
+  Megaphone,
+  BarChart3,
+  RotateCcw,
+  Rocket,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 
 const EMPTY_SLIDE_FORM = {
@@ -145,7 +161,14 @@ function ImageFieldWithAttachment({
       {value ? (
         <Attachment className="w-full">
           <AttachmentMedia variant="image">
-            <img src={value} alt={label} />
+            <Image
+              src={value}
+              alt={label}
+              width={48}
+              height={48}
+              unoptimized
+              className="h-full w-full object-cover"
+            />
           </AttachmentMedia>
           <AttachmentContent>
             <AttachmentTitle>{label}</AttachmentTitle>
@@ -170,6 +193,14 @@ export default function AdminStorefrontPage() {
   const [banners, setBanners] = React.useState<PromotionalBanner[]>([]);
   const [sections, setSections] = React.useState<HomepageSectionConfig[]>([]);
   const [benefits, setBenefits] = React.useState<TrustBenefit[]>([]);
+  const [announcement, setAnnouncement] = React.useState<AnnouncementBarConfig>({
+    enabled: false,
+    text: "",
+    linkLabel: "",
+    linkUrl: "",
+  });
+  const [adminState, setAdminState] = React.useState<HomepageAdminStateDto | null>(null);
+  const [newSectionType, setNewSectionType] = React.useState<HomepageSectionType>("deals");
 
   // Slide Dialog State
   const [slideDialogOpen, setSlideDialogOpen] = React.useState(false);
@@ -184,15 +215,19 @@ export default function AdminStorefrontPage() {
   const loadAll = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [slidesRes, bannersRes, homepageRes] = await Promise.all([
+      const [slidesRes, bannersRes, homepageState] = await Promise.all([
         adminStorefrontApi.listHeroSlides(),
         adminStorefrontApi.listPromotionalBanners(),
-        adminStorefrontApi.getHomepage(),
+        adminStorefrontApi.getAdminHomepageState(),
       ]);
       setSlides(slidesRes || []);
       setBanners(bannersRes || []);
-      setSections(homepageRes?.sections || []);
-      setBenefits(homepageRes?.trustBenefits || []);
+      setAdminState(homepageState);
+      setSections(homepageState?.draftSections || []);
+      setBenefits(homepageState?.draftTrustBenefits || []);
+      if (homepageState?.draftAnnouncement) {
+        setAnnouncement(homepageState.draftAnnouncement);
+      }
     } catch (err) {
       notifyApiError(err, "Failed to load storefront configuration.");
     } finally {
@@ -331,23 +366,6 @@ export default function AdminStorefrontPage() {
     }
   };
 
-  // Homepage Config Save
-  const handleSaveHomepageConfig = async () => {
-    setSaving(true);
-    try {
-      await adminStorefrontApi.updateHomepageConfig({
-        sections,
-        trustBenefits: benefits,
-      });
-      notifyApiSuccess({ message: "Homepage sections and trust benefits updated." });
-      await loadAll();
-    } catch (err) {
-      notifyApiError(err);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleAddBenefit = () => {
     setBenefits((prev) => [
       ...prev,
@@ -373,7 +391,7 @@ export default function AdminStorefrontPage() {
         </div>
       ) : (
         <Tabs defaultValue="hero" className="space-y-6">
-          <TabsList>
+          <TabsList className="flex-wrap h-auto">
             <TabsTrigger value="hero" className="gap-1.5">
               <ImageIcon className="h-3.5 w-3.5" />
               Hero Slides ({slides.length})
@@ -384,7 +402,19 @@ export default function AdminStorefrontPage() {
             </TabsTrigger>
             <TabsTrigger value="sections" className="gap-1.5">
               <Layers className="h-3.5 w-3.5" />
-              Homepage Layout
+              Homepage Builder
+            </TabsTrigger>
+            <TabsTrigger value="flash-sales" className="gap-1.5">
+              <Zap className="h-3.5 w-3.5" />
+              Flash Sales
+            </TabsTrigger>
+            <TabsTrigger value="campaigns" className="gap-1.5">
+              <Megaphone className="h-3.5 w-3.5" />
+              Campaigns
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="gap-1.5">
+              <BarChart3 className="h-3.5 w-3.5" />
+              Analytics
             </TabsTrigger>
           </TabsList>
 
@@ -404,10 +434,12 @@ export default function AdminStorefrontPage() {
               {slides.map((slide) => (
                 <Card key={slide.id} className="overflow-hidden">
                   <div className="relative h-44 w-full bg-muted">
-                    <img
+                    <Image
                       src={slide.desktopImage}
                       alt={slide.altText}
-                      className="h-full w-full object-cover"
+                      fill
+                      unoptimized
+                      className="object-cover"
                     />
                     <div className="absolute left-3 top-3 flex items-center gap-2">
                       <Badge variant={slide.isActive ? "default" : "secondary"}>
@@ -475,10 +507,12 @@ export default function AdminStorefrontPage() {
               {banners.map((banner) => (
                 <Card key={banner.id} className="overflow-hidden">
                   <div className="relative h-40 w-full bg-muted">
-                    <img
+                    <Image
                       src={banner.desktopImage}
                       alt={banner.altText}
-                      className="h-full w-full object-cover"
+                      fill
+                      unoptimized
+                      className="object-cover"
                     />
                     <div className="absolute left-3 top-3 flex items-center gap-2">
                       <Badge variant={banner.isActive ? "default" : "secondary"}>
@@ -530,28 +564,181 @@ export default function AdminStorefrontPage() {
           {/* HOMEPAGE LAYOUT & TRUST BENEFITS TAB */}
           <TabsContent value="sections" className="space-y-6">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <CardTitle>Homepage Sections</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle>Homepage Section Builder</CardTitle>
+                    {adminState ? (
+                      <Badge variant="outline">v{adminState.publishedVersion} Live</Badge>
+                    ) : null}
+                    {adminState?.hasUnpublishedDraft ? (
+                      <Badge variant="secondary">Unpublished Draft</Badge>
+                    ) : null}
+                  </div>
                   <CardDescription>
-                    Control section visibility, display order, titles, and product filters.
+                    Draft changes are isolated until published. Reorder, toggle, or add sections.
                   </CardDescription>
                 </div>
-                <Button
-                  onClick={handleSaveHomepageConfig}
-                  disabled={saving}
-                  size="sm"
-                  className="gap-1.5"
-                >
-                  <Save className="h-4 w-4" />
-                  {saving ? "Saving..." : "Save Layout"}
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={saving}
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={async () => {
+                      setSaving(true);
+                      try {
+                        const updated = await adminStorefrontApi.saveHomepageDraft({
+                          sections: sections.map((s, idx) => ({ ...s, position: idx })),
+                          trustBenefits: benefits,
+                          announcement,
+                        });
+                        setAdminState(updated);
+                        notifyApiSuccess({
+                          message: "Draft saved without affecting live storefront.",
+                        });
+                      } catch (err) {
+                        notifyApiError(err);
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                  >
+                    <Save className="h-4 w-4" />
+                    Save Draft
+                  </Button>
+                  <Button
+                    disabled={saving}
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={async () => {
+                      setSaving(true);
+                      try {
+                        await adminStorefrontApi.saveHomepageDraft({
+                          sections: sections.map((s, idx) => ({ ...s, position: idx })),
+                          trustBenefits: benefits,
+                          announcement,
+                        });
+                        const published = await adminStorefrontApi.publishHomepage();
+                        setAdminState(published);
+                        notifyApiSuccess({
+                          message: `Published homepage v${published.publishedVersion} live.`,
+                        });
+                      } catch (err) {
+                        notifyApiError(err);
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                  >
+                    <Rocket className="h-4 w-4" />
+                    {saving ? "Publishing..." : "Publish Live"}
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Announcement Bar Config */}
+                <div className="rounded-lg border border-border bg-muted/20 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wide">
+                      Top Announcement Bar
+                    </span>
+                    <Switch
+                      checked={announcement.enabled}
+                      onCheckedChange={(checked) =>
+                        setAnnouncement((prev) => ({ ...prev, enabled: checked }))
+                      }
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                    <Input
+                      placeholder="Announcement text (e.g. Festive Sale — Up to 30% Off)"
+                      value={announcement.text}
+                      onChange={(e) =>
+                        setAnnouncement((prev) => ({ ...prev, text: e.target.value }))
+                      }
+                    />
+                    <Input
+                      placeholder="Link Label (optional)"
+                      value={announcement.linkLabel || ""}
+                      onChange={(e) =>
+                        setAnnouncement((prev) => ({ ...prev, linkLabel: e.target.value }))
+                      }
+                    />
+                    <Input
+                      placeholder="Link URL (e.g. /shop)"
+                      value={announcement.linkUrl || ""}
+                      onChange={(e) =>
+                        setAnnouncement((prev) => ({ ...prev, linkUrl: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Add New Section Bar */}
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border p-3">
+                  <Select
+                    value={newSectionType}
+                    onValueChange={(val) => setNewSectionType(val as HomepageSectionType)}
+                  >
+                    <SelectTrigger className="w-56 h-8 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="hero">Hero Carousel</SelectItem>
+                      <SelectItem value="categories">Shop by Category</SelectItem>
+                      <SelectItem value="featured-collections">Featured Collections</SelectItem>
+                      <SelectItem value="featured-brands">Featured Brands</SelectItem>
+                      <SelectItem value="flash-sale">Flash Sale</SelectItem>
+                      <SelectItem value="deals">Deals For You</SelectItem>
+                      <SelectItem value="new-arrivals">New Arrivals</SelectItem>
+                      <SelectItem value="top-selling">Top Selling</SelectItem>
+                      <SelectItem value="recommended-products">Recommended Products</SelectItem>
+                      <SelectItem value="recently-viewed">Recently Viewed</SelectItem>
+                      <SelectItem value="promotional-banner">Promotional Banner</SelectItem>
+                      <SelectItem value="products">Custom Product Carousel</SelectItem>
+                      <SelectItem value="trust-benefits">Trust Benefits</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1 text-xs"
+                    onClick={() => {
+                      const titleMap: Record<string, string> = {
+                        deals: "Deals For You",
+                        "flash-sale": "Flash Sale",
+                        "new-arrivals": "New Arrivals",
+                        "top-selling": "Top Selling",
+                        "recommended-products": "Recommended For You",
+                        "recently-viewed": "Recently Viewed",
+                        "featured-collections": "Featured Collections",
+                        "featured-brands": "Featured Brands",
+                      };
+                      setSections((prev) => [
+                        ...prev,
+                        {
+                          id: `${newSectionType}-${Date.now().toString(36)}`,
+                          type: newSectionType,
+                          eyebrow: newSectionType.replace(/-/g, " ").toUpperCase(),
+                          title: titleMap[newSectionType] || "Curated Selection",
+                          limit: 8,
+                          position: prev.length,
+                          isActive: true,
+                        },
+                      ]);
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Section
+                  </Button>
+                </div>
+
                 {sections.map((section, idx) => (
                   <div
                     key={section.id}
-                    className="grid grid-cols-1 gap-3 rounded-lg border border-border p-4 md:grid-cols-6 md:items-center"
+                    className="grid grid-cols-1 gap-3 rounded-lg border border-border p-4 md:grid-cols-7 md:items-center"
                   >
                     <div className="flex items-center gap-3">
                       <Switch
@@ -620,6 +807,9 @@ export default function AdminStorefrontPage() {
                           <SelectItem value="trending">Trending</SelectItem>
                           <SelectItem value="bestseller">Bestseller</SelectItem>
                           <SelectItem value="new-arrivals">New Arrivals</SelectItem>
+                          <SelectItem value="deals">Deals For You</SelectItem>
+                          <SelectItem value="top-selling">Top Selling</SelectItem>
+                          <SelectItem value="recommended">Recommended</SelectItem>
                           <SelectItem value="sale">Sale</SelectItem>
                         </SelectContent>
                       </Select>
@@ -628,17 +818,69 @@ export default function AdminStorefrontPage() {
                     )}
                     <Input
                       type="number"
-                      min={0}
-                      placeholder="Pos"
-                      value={section.position}
+                      min={1}
+                      max={24}
+                      placeholder="Limit"
+                      value={section.limit ?? 8}
                       onChange={(e) =>
                         setSections((prev) =>
                           prev.map((s, i) =>
-                            i === idx ? { ...s, position: Number(e.target.value) || 0 } : s
+                            i === idx ? { ...s, limit: Number(e.target.value) || 8 } : s
                           )
                         )
                       }
                     />
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        disabled={idx === 0}
+                        onClick={() =>
+                          setSections((prev) => {
+                            const copy = [...prev];
+                            const tmp = copy[idx - 1]!;
+                            copy[idx - 1] = copy[idx]!;
+                            copy[idx] = tmp;
+                            return copy.map((s, i) => ({ ...s, position: i }));
+                          })
+                        }
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        disabled={idx === sections.length - 1}
+                        onClick={() =>
+                          setSections((prev) => {
+                            const copy = [...prev];
+                            const tmp = copy[idx + 1]!;
+                            copy[idx + 1] = copy[idx]!;
+                            copy[idx] = tmp;
+                            return copy.map((s, i) => ({ ...s, position: i }));
+                          })
+                        }
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive"
+                        onClick={() =>
+                          setSections((prev) =>
+                            prev.filter((_, i) => i !== idx).map((s, i) => ({ ...s, position: i }))
+                          )
+                        }
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </CardContent>
@@ -739,6 +981,74 @@ export default function AdminStorefrontPage() {
                 ))}
               </CardContent>
             </Card>
+
+            {/* Version History & Rollback */}
+            {adminState?.versions?.length ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Version History &amp; Rollback</CardTitle>
+                  <CardDescription>
+                    Restore any previously published homepage configuration immediately.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {adminState.versions.map((ver) => (
+                    <div
+                      key={ver.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs"
+                    >
+                      <div>
+                        <span className="font-semibold">v{ver.version}</span>
+                        <span className="mx-2 text-muted-foreground">·</span>
+                        <span className="text-muted-foreground">
+                          {new Date(ver.publishedAt).toLocaleString()}
+                        </span>
+                        {ver.publishedBy ? (
+                          <span className="ml-2 text-muted-foreground">by {ver.publishedBy}</span>
+                        ) : null}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 gap-1 text-xs"
+                        disabled={saving}
+                        onClick={async () => {
+                          setSaving(true);
+                          try {
+                            const rolled = await adminStorefrontApi.rollbackHomepage(ver.id);
+                            setAdminState(rolled);
+                            setSections(rolled.draftSections);
+                            setBenefits(rolled.draftTrustBenefits);
+                            notifyApiSuccess({
+                              message: `Rolled back and published as v${rolled.publishedVersion}.`,
+                            });
+                          } catch (err) {
+                            notifyApiError(err);
+                          } finally {
+                            setSaving(false);
+                          }
+                        }}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Rollback
+                      </Button>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            ) : null}
+          </TabsContent>
+
+          <TabsContent value="flash-sales">
+            <FlashSalesPanel />
+          </TabsContent>
+
+          <TabsContent value="campaigns">
+            <CampaignsPanel />
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <HomepageAnalyticsPanel />
           </TabsContent>
         </Tabs>
       )}
