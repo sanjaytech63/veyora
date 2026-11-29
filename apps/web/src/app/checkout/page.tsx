@@ -863,7 +863,7 @@ export default function CheckoutPage() {
                           </Label>
                         </div>
                         <span className="text-xs font-semibold tabular-nums text-foreground">
-                          {opt.price === 0 ? "Complimentary" : `$${opt.price.toFixed(2)}`}
+                          {opt.price === 0 ? "Complimentary" : `₹${opt.price.toFixed(2)}`}
                         </span>
                       </div>
                     ))
@@ -892,7 +892,7 @@ export default function CheckoutPage() {
                           </Label>
                         </div>
                         <span className="text-xs font-semibold tabular-nums text-foreground">
-                          {subtotal >= 150 ? "Complimentary" : "$15.00"}
+                          {subtotal >= 150 ? "Complimentary" : "₹15.00"}
                         </span>
                       </div>
 
@@ -920,7 +920,7 @@ export default function CheckoutPage() {
                           </Label>
                         </div>
                         <span className="text-xs font-semibold tabular-nums text-foreground">
-                          $25.00
+                          ₹25.00
                         </span>
                       </div>
                     </>
@@ -1067,7 +1067,7 @@ export default function CheckoutPage() {
                     </span>
                   </span>
                 ) : (
-                  `Proceed to Secure Payment • $${total.toFixed(2)}`
+                  `Proceed to Secure Payment • ₹${total.toFixed(2)}`
                 )}
               </Button>
             </div>
@@ -1121,7 +1121,7 @@ export default function CheckoutPage() {
                       </div>
 
                       <div className="text-right text-xs font-bold text-foreground tabular-nums">
-                        ${(item.price * item.quantity).toFixed(2)}
+                        ₹{(item.price * item.quantity).toFixed(2)}
                       </div>
                     </div>
                   ))}
@@ -1134,14 +1134,14 @@ export default function CheckoutPage() {
                   <div className="flex justify-between text-muted-foreground">
                     <span>Subtotal</span>
                     <span className="text-foreground font-semibold tabular-nums">
-                      ${subtotal.toFixed(2)}
+                      ₹{subtotal.toFixed(2)}
                     </span>
                   </div>
 
                   {discount > 0 && (
                     <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
                       <span>Privilege Discount</span>
-                      <span className="tabular-nums">-${discount.toFixed(2)}</span>
+                      <span className="tabular-nums">-₹{discount.toFixed(2)}</span>
                     </div>
                   )}
 
@@ -1153,21 +1153,21 @@ export default function CheckoutPage() {
                           Complimentary
                         </span>
                       ) : (
-                        `$${shippingFee.toFixed(2)}`
+                        `₹${shippingFee.toFixed(2)}`
                       )}
                     </span>
                   </div>
 
                   <div className="flex justify-between text-muted-foreground">
                     <span>Estimated Tax (8%)</span>
-                    <span className="tabular-nums">${tax.toFixed(2)}</span>
+                    <span className="tabular-nums">₹{tax.toFixed(2)}</span>
                   </div>
 
                   <Separator />
 
                   <div className="flex items-baseline justify-between text-sm font-bold text-foreground">
                     <span>Authorized Total</span>
-                    <span className="text-xl tabular-nums">${total.toFixed(2)}</span>
+                    <span className="text-xl tabular-nums">₹{total.toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -1208,7 +1208,7 @@ export default function CheckoutPage() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Total Settlement:</span>
                   <span className="font-bold text-foreground tabular-nums">
-                    ${currentInitDto?.amount.toFixed(2)}
+                    ₹{currentInitDto?.amount.toFixed(2)}
                   </span>
                 </div>
               </div>

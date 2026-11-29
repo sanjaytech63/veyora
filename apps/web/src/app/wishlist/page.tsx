@@ -161,11 +161,11 @@ export default function WishlistPage() {
                     </h3>
                     <div className="flex items-baseline gap-2 pt-1 tabular-nums">
                       <span className="text-sm font-bold text-foreground">
-                        ${item.price.toFixed(2)}
+                        ₹{item.price.toFixed(2)}
                       </span>
                       {item.compareAtPrice && item.compareAtPrice > item.price && (
                         <span className="text-xs text-muted-foreground line-through">
-                          ${item.compareAtPrice.toFixed(2)}
+                          ₹{item.compareAtPrice.toFixed(2)}
                         </span>
                       )}
                     </div>

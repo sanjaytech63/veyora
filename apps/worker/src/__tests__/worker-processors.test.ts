@@ -2,10 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { triggerStorefrontRevalidation } from "../infrastructure/cache/cache-revalidator";
 import { processOrderJob } from "../processors/order.processor";
 import { processPaymentJob } from "../processors/payment.processor";
-import { processEmailJob } from "../processors/email.processor";
+import { processEmailJob, setWorkerTransporterForTest } from "../processors/email.processor";
 import { workerSocketEmitter } from "../infrastructure/socket/redis-emitter";
 import { logger } from "@veyora/utils";
-import type { Job } from "bullmq";
+import { UnrecoverableError, type Job } from "bullmq";
+import type { Transporter } from "nodemailer";
 import type { OrderJobPayload, PaymentJobPayload, EmailJobPayload } from "@veyora/types";
 
 // Mock external dependencies
@@ -203,6 +204,20 @@ describe("Worker Background Job Processors", () => {
   });
 
   describe("Email Dispatch Processor (processEmailJob)", () => {
+    const mockSendMail = vi.fn();
+
+    beforeEach(() => {
+      mockSendMail.mockReset();
+      mockSendMail.mockResolvedValue({ messageId: "<msg-test-123@veyora.luxury>" });
+      setWorkerTransporterForTest({
+        sendMail: mockSendMail,
+      } as unknown as Transporter);
+    });
+
+    afterEach(() => {
+      setWorkerTransporterForTest(null);
+    });
+
     it("dispatches order confirmation email without exposing sensitive data", async () => {
       const mockJob = {
         id: "job-email-301",
@@ -221,13 +236,18 @@ describe("Worker Background Job Processors", () => {
       const result = await processEmailJob(mockJob);
 
       expect(result.success).toBe(true);
-      expect(result.messageId).toMatch(/^msg_\d+_\d+$/);
-      expect(logger.info).toHaveBeenCalledWith(
-        "EMAIL_DISPATCH",
-        expect.stringContaining(
-          "Order Confirmation sent to patron@luxury.com for Order #VEY-2026-9901"
-        )
-      );
+      expect(result.messageId).toBe("<msg-test-123@veyora.luxury>");
+      expect(mockSendMail).toHaveBeenCalledTimes(1);
+      const sentPayload = mockSendMail.mock.calls[0]?.[0] as {
+        to: string;
+        subject: string;
+        html: string;
+        text: string;
+      };
+      expect(sentPayload.to).toBe("patron@luxury.com");
+      expect(sentPayload.subject).toContain("VEY-2026-9901");
+      expect(sentPayload.html).toContain("VEY-2026-9901");
+      expect(sentPayload.text).toContain("VEY-2026-9901");
     });
 
     it("safely dispatches password reset without logging reset tokens", async () => {
@@ -255,10 +275,6 @@ describe("Worker Background Job Processors", () => {
         callStr.includes("SUPER_SECRET_TOKEN_DO_NOT_LOG_9999")
       );
       expect(leakedSecret).toBe(false);
-      expect(logger.info).toHaveBeenCalledWith(
-        "EMAIL_DISPATCH",
-        "Password Reset link securely dispatched to security@patron.com"
-      );
     });
 
     it("safely dispatches one-time verification code without logging OTP value", async () => {
@@ -283,10 +299,48 @@ describe("Worker Background Job Processors", () => {
       const allLogCalls = vi.mocked(logger.info).mock.calls.map((c) => JSON.stringify(c));
       const leakedOtp = allLogCalls.some((callStr) => callStr.includes("847291"));
       expect(leakedOtp).toBe(false);
-      expect(logger.info).toHaveBeenCalledWith(
-        "EMAIL_DISPATCH",
-        "One-Time Verification Code securely dispatched to patron@luxury.com"
+      expect(mockSendMail).toHaveBeenCalledTimes(1);
+      const sentPayload = mockSendMail.mock.calls[0]?.[0] as { html: string; text: string };
+      expect(sentPayload.html).toContain("847291");
+      expect(sentPayload.text).toContain("847291");
+    });
+
+    it("throws UnrecoverableError on permanent 5xx / EAUTH SMTP failure", async () => {
+      mockSendMail.mockRejectedValueOnce(
+        Object.assign(new Error("Invalid login"), { code: "EAUTH", responseCode: 535 })
       );
+
+      const mockJob = {
+        id: "job-email-304",
+        attemptsMade: 0,
+        data: {
+          type: "welcome",
+          recipient: "patron@luxury.com",
+          idempotencyKey: "idem_welcome_004",
+          data: { firstName: "Aarav" },
+        } as EmailJobPayload,
+      } as Job<EmailJobPayload>;
+
+      await expect(processEmailJob(mockJob)).rejects.toThrow(UnrecoverableError);
+    });
+
+    it("rethrows transient network/timeout errors so BullMQ can retry", async () => {
+      mockSendMail.mockRejectedValueOnce(
+        Object.assign(new Error("Connection timeout"), { code: "ETIMEDOUT" })
+      );
+
+      const mockJob = {
+        id: "job-email-305",
+        attemptsMade: 0,
+        data: {
+          type: "welcome",
+          recipient: "patron@luxury.com",
+          idempotencyKey: "idem_welcome_005",
+          data: { firstName: "Aarav" },
+        } as EmailJobPayload,
+      } as Job<EmailJobPayload>;
+
+      await expect(processEmailJob(mockJob)).rejects.toThrow("Connection timeout");
     });
   });
 });

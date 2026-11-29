@@ -20,9 +20,6 @@ export function FooterBrand({ className }: { className?: string }) {
         </div>
         <div className="flex flex-col leading-none">
           <span className="font-extrabold tracking-tight text-foreground">{SERVICES.NAME}</span>
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
-            Fashion Atelier
-          </span>
         </div>
       </Link>
 

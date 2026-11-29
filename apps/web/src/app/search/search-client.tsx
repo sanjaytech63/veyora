@@ -354,7 +354,7 @@ export function SearchClient() {
       {/* Price Range */}
       <div className="space-y-2">
         <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Price Range ($)
+          Price Range (₹)
         </label>
         <div className="flex items-center gap-2">
           <Input
@@ -598,7 +598,7 @@ export function SearchClient() {
                               {p.title}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
-                              ${p.price.toFixed(2)}
+                              ₹{p.price.toFixed(2)}
                             </p>
                           </div>
                         </Link>
@@ -760,7 +760,7 @@ export function SearchClient() {
                   )}
                   {(appliedMinPrice !== undefined || appliedMaxPrice !== undefined) && (
                     <Badge variant="secondary" className="gap-1 text-xs py-1">
-                      Price: ${appliedMinPrice ?? 0} – ${appliedMaxPrice ?? "∞"}
+                      Price: ₹{appliedMinPrice ?? 0} – ₹{appliedMaxPrice ?? "∞"}
                       <button
                         type="button"
                         onClick={() => {

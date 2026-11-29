@@ -9,9 +9,10 @@ import { Request, Response } from "express";
  */
 export const apiRateLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
-  max: env.RATE_LIMIT_MAX,
+  max: env.NODE_ENV === "development" ? Math.max(env.RATE_LIMIT_MAX, 2000) : env.RATE_LIMIT_MAX,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: () => env.NODE_ENV === "test",
   handler: (req: Request, res: Response) => {
     const rawReqId =
       req.id || req.requestId || res.getHeader("X-Request-Id") || res.getHeader("x-request-id");
@@ -86,7 +87,7 @@ export const authRateLimiter = createLimiter(
  */
 export const refreshRateLimiter = createLimiter(
   15 * 60 * 1000,
-  60,
+  env.NODE_ENV === "development" ? 500 : 60,
   "REFRESH_RATE_LIMIT_EXCEEDED",
   "Too many token refresh attempts. Please try again later."
 );

@@ -49,6 +49,7 @@ export function SearchDialog({ open, onOpenChange, className }: SearchDialogProp
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        showCloseButton={false}
         className={cn(
           "sm:max-w-2xl p-0 gap-0 overflow-hidden border-border/80 shadow-2xl rounded-2xl bg-card text-card-foreground max-h-[85vh] flex flex-col",
           className
@@ -63,6 +64,7 @@ export function SearchDialog({ open, onOpenChange, className }: SearchDialogProp
           value={query}
           onChange={setQuery}
           onClear={() => setQuery("")}
+          onClose={() => onOpenChange(false)}
           onKeyDown={handleKeyDown}
           isLoading={isLoading}
         />

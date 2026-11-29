@@ -326,7 +326,7 @@ export default function CustomerOrdersPage() {
                             Authorized Total
                           </span>
                           <span className="font-mono text-sm font-bold text-foreground tabular-nums">
-                            ${order.total.toFixed(2)}
+                            ₹{order.total.toFixed(2)}
                           </span>
                         </div>
                       </div>

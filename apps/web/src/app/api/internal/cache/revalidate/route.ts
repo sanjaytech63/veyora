@@ -18,6 +18,7 @@ const ALLOWED_TAG_PREFIXES = [
   "catalog:collection:",
   "catalog:collection-slug:",
   "catalog:brands",
+  "storefront:homepage",
 ] as const;
 
 /**

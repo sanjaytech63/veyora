@@ -30,6 +30,8 @@ import { rbacRouter } from "./modules/rbac/rbac.router";
 import { searchRouter } from "./modules/search/search.router";
 import { profileRouter } from "./modules/profile/profile.router";
 import { newsletterRouter } from "./modules/newsletter/newsletter.router";
+import { storefrontRouter } from "./modules/storefront/storefront.router";
+import { emailRouter } from "./modules/email/email.router";
 import { openApiSpec } from "./docs/openapi";
 
 export function createApp(): Application {
@@ -136,6 +138,8 @@ export function createApp(): Application {
   apiV1Router.use("/", profileRouter);
   apiV1Router.use("/search", searchRouter);
   apiV1Router.use("/", newsletterRouter);
+  apiV1Router.use("/", storefrontRouter);
+  apiV1Router.use("/", emailRouter);
 
   app.use(env.API_PREFIX, apiV1Router);
 

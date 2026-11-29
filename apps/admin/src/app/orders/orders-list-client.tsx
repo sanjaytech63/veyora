@@ -402,7 +402,7 @@ export function OrdersListClient() {
                       </TableCell>
 
                       <TableCell className="text-xs font-bold font-mono tabular-nums text-foreground">
-                        ${order.total.toFixed(2)}
+                        ₹{order.total.toFixed(2)}
                       </TableCell>
 
                       <TableCell>
@@ -537,10 +537,10 @@ export function OrdersListClient() {
 
                       <div className="text-right text-xs">
                         <span className="font-semibold tabular-nums text-foreground">
-                          ${(item.price * item.quantity).toFixed(2)}
+                          ₹{(item.price * item.quantity).toFixed(2)}
                         </span>
                         <div className="text-[10px] text-muted-foreground">
-                          {item.quantity} × ${item.price.toFixed(2)}
+                          {item.quantity} × ₹{item.price.toFixed(2)}
                         </div>
                       </div>
                     </div>
@@ -626,13 +626,13 @@ export function OrdersListClient() {
                 <div className="flex justify-between text-muted-foreground">
                   <span>Garment Subtotal</span>
                   <span className="font-medium text-foreground tabular-nums">
-                    ${selectedOrder.subtotal.toFixed(2)}
+                    ₹{selectedOrder.subtotal.toFixed(2)}
                   </span>
                 </div>
                 {selectedOrder.discount > 0 && (
                   <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
                     <span>Discount Privilege</span>
-                    <span className="tabular-nums">-${selectedOrder.discount.toFixed(2)}</span>
+                    <span className="tabular-nums">-₹{selectedOrder.discount.toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-muted-foreground">
@@ -640,20 +640,20 @@ export function OrdersListClient() {
                   <span className="font-medium text-foreground tabular-nums">
                     {selectedOrder.shippingCost === 0
                       ? "Complimentary"
-                      : `$${selectedOrder.shippingCost.toFixed(2)}`}
+                      : `₹${selectedOrder.shippingCost.toFixed(2)}`}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
                   <span>Estimated Tax</span>
                   <span className="font-medium text-foreground tabular-nums">
-                    ${selectedOrder.tax.toFixed(2)}
+                    ₹{selectedOrder.tax.toFixed(2)}
                   </span>
                 </div>
                 <Separator />
                 <div className="flex justify-between font-bold text-sm text-foreground pt-1">
                   <span>Total Authorized</span>
                   <span className="text-base font-mono tabular-nums">
-                    ${selectedOrder.total.toFixed(2)}
+                    ₹{selectedOrder.total.toFixed(2)}
                   </span>
                 </div>
 
@@ -853,14 +853,14 @@ export function OrdersListClient() {
                 <div className="flex justify-between text-muted-foreground">
                   <span>Total Settled:</span>
                   <span className="font-bold text-foreground tabular-nums">
-                    ${orderToRefund.total.toFixed(2)}
+                    ₹{orderToRefund.total.toFixed(2)}
                   </span>
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="refundAmount" className="text-xs font-semibold">
-                  Refund Amount (USD / Currency Units)
+                  Refund Amount (INR)
                 </Label>
                 <Input
                   id="refundAmount"
@@ -874,7 +874,7 @@ export function OrdersListClient() {
                   required
                 />
                 <p className="text-[10px] text-muted-foreground">
-                  Leave at ${orderToRefund.total.toFixed(2)} for full settlement refund, or enter a
+                  Leave at ₹{orderToRefund.total.toFixed(2)} for full settlement refund, or enter a
                   partial amount.
                 </p>
               </div>

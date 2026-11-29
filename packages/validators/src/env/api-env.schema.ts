@@ -45,6 +45,22 @@ export const apiEnvSchema = z
     CLOUDINARY_API_SECRET: z.string().min(1).default("veyora_cloud_api_secret_67890"),
     CLOUDINARY_UPLOAD_FOLDER: z.string().default("veyora"),
     ALLOW_TEST_PAYMENTS: z.coerce.boolean().optional().default(false),
+    SMTP_HOST: z.string().optional().default(""),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_EMAIL: z.string().optional().default(""),
+    SMTP_PASSWORD: z.string().optional().default(""),
+    SMTP_SECURE: z.coerce.boolean().optional().default(false),
+    SMTP_FROM_NAME: z.string().default("Veyora"),
+    SMTP_FROM_EMAIL: z.string().default("noreply@veyora.local"),
+    WEB_URL: z.string().default("http://localhost:3000"),
+    ADMIN_URL: z.string().default("http://localhost:3001"),
+    API_URL: z.string().default("http://localhost:4000"),
+    EMAIL_ENABLED: z.coerce.boolean().optional().default(true),
+    EMAIL_QUEUE_NAME: z.string().default("email"),
+    EMAIL_VERIFICATION_EXPIRY_MINUTES: z.coerce.number().int().positive().default(10),
+    PASSWORD_RESET_EXPIRY_MINUTES: z.coerce.number().int().positive().default(15),
+    EMAIL_OTP_LENGTH: z.coerce.number().int().min(4).max(8).default(6),
+    EMAIL_MAX_RETRY_ATTEMPTS: z.coerce.number().int().positive().default(5),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production") {

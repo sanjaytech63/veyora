@@ -22,14 +22,11 @@ export function NavbarLogo({ className, onClick }: NavbarLogoProps) {
         className
       )}
     >
-      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-150 group-hover:scale-[0.96]">
+      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-150">
         <ShoppingBag className="h-4 w-4" />
       </div>
       <div className="flex flex-col leading-none">
         <span className="font-extrabold tracking-tight text-foreground">{SERVICES.NAME}</span>
-        <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
-          Atelier
-        </span>
       </div>
     </Link>
   );

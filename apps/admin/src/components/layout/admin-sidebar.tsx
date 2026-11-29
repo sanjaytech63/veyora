@@ -4,14 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import { useAdminUIStore } from "@/stores/admin-ui-store";
 import { AdminNav } from "./admin-nav";
-import { Button } from "@/components/ui/button";
+import { UserMenu } from "./user-menu";
 import { SERVICES } from "@veyora/config";
-import { ShieldCheck, ChevronLeft, ChevronRight, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function AdminSidebar() {
   const sidebarCollapsed = useAdminUIStore((s) => s.sidebarCollapsed);
-  const toggleSidebar = useAdminUIStore((s) => s.toggleSidebar);
 
   return (
     <aside
@@ -43,27 +42,9 @@ export function AdminSidebar() {
         <AdminNav collapsed={sidebarCollapsed} />
       </div>
 
-      {/* Bottom Footer / Collapse Toggle */}
-      <div className="border-t border-border p-3 flex items-center justify-between">
-        {!sidebarCollapsed && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-            <span>v{SERVICES.VERSION} Foundation</span>
-          </div>
-        )}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleSidebar}
-          className={cn("h-8 w-8 ml-auto", sidebarCollapsed && "mx-auto")}
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {sidebarCollapsed ? (
-            <ChevronRight className="h-4 w-4" />
-          ) : (
-            <ChevronLeft className="h-4 w-4" />
-          )}
-        </Button>
+      {/* Bottom Footer / User & Logout Menu */}
+      <div className="border-t border-border p-2">
+        <UserMenu variant="sidebar" collapsed={sidebarCollapsed} />
       </div>
     </aside>
   );

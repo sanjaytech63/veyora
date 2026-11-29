@@ -2,6 +2,16 @@
  * TanStack Query Key Factory Conventions
  */
 
+export const storefrontKeys = {
+  all: ["storefront"] as const,
+  homepage: () => [...storefrontKeys.all, "homepage"] as const,
+  heroSlides: () => [...storefrontKeys.all, "hero-slides"] as const,
+  categories: () => [...storefrontKeys.all, "categories"] as const,
+  products: (filter?: string) =>
+    [...storefrontKeys.all, "products", ...(filter ? [filter] : [])] as const,
+  promotions: () => [...storefrontKeys.all, "promotions"] as const,
+};
+
 export const systemKeys = {
   all: ["system"] as const,
   health: () => [...systemKeys.all, "health"] as const,

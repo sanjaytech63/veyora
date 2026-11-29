@@ -10,6 +10,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { usePathname } from "next/navigation";
+import { LayoutDashboard } from "lucide-react";
 
 export function AdminBreadcrumbs() {
   const pathname = usePathname();
@@ -19,7 +20,14 @@ export function AdminBreadcrumbs() {
     <Breadcrumb className="hidden sm:flex">
       <BreadcrumbList>
         <BreadcrumbItem>
-          <BreadcrumbLink href="/">Dashboard</BreadcrumbLink>
+          <BreadcrumbLink
+            href="/"
+            aria-label="Dashboard"
+            title="Dashboard"
+            className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <LayoutDashboard className="h-4 w-4" />
+          </BreadcrumbLink>
         </BreadcrumbItem>
         {segments.map((segment, index) => {
           const isLast = index === segments.length - 1;

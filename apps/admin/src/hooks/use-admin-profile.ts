@@ -115,6 +115,13 @@ export function useUploadAdminAvatar() {
     onSuccess: (updatedProfile) => {
       queryClient.setQueryData(profileKeys.current(), updatedProfile);
       queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      const currentAdmin = useAdminAuthStore.getState().admin;
+      if (currentAdmin) {
+        useAdminAuthStore.getState().setAdmin({
+          ...currentAdmin,
+          avatar: updatedProfile.avatar ?? null,
+        });
+      }
       notifyApiSuccess(updatedProfile);
     },
     onError: (error: Error) => {
@@ -131,6 +138,13 @@ export function useRemoveAdminAvatar() {
     onSuccess: (updatedProfile) => {
       queryClient.setQueryData(profileKeys.current(), updatedProfile);
       queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      const currentAdmin = useAdminAuthStore.getState().admin;
+      if (currentAdmin) {
+        useAdminAuthStore.getState().setAdmin({
+          ...currentAdmin,
+          avatar: updatedProfile.avatar ?? null,
+        });
+      }
       notifyApiSuccess(updatedProfile);
     },
     onError: (error: Error) => {

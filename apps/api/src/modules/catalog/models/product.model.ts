@@ -5,6 +5,7 @@ import {
   ProductVariant,
   ProductAttribute,
   ProductSeo,
+  DiscountConfig,
 } from "@veyora/types";
 
 export interface IProduct extends Document {
@@ -15,6 +16,14 @@ export interface IProduct extends Document {
   price: number;
   compareAtPrice?: number;
   costPrice?: number;
+  discount?: {
+    isActive: boolean;
+    type: DiscountConfig["type"];
+    value: number;
+    label?: string;
+    startDate?: Date | null;
+    endDate?: Date | null;
+  };
   sku: string;
   barcode?: string;
   stock: number;
@@ -105,6 +114,14 @@ const productSchema = new Schema<IProduct>(
     costPrice: {
       type: Number,
       min: 0,
+    },
+    discount: {
+      isActive: { type: Boolean, default: false },
+      type: { type: String, enum: ["percentage", "fixed"], default: "percentage" },
+      value: { type: Number, min: 0, default: 0 },
+      label: { type: String, trim: true, default: "" },
+      startDate: { type: Date, default: null },
+      endDate: { type: Date, default: null },
     },
     sku: {
       type: String,

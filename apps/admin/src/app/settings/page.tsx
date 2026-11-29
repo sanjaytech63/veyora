@@ -13,7 +13,7 @@ import { RefreshCw, LoaderCircle } from "lucide-react";
 
 export default function AdminSettingsPage() {
   const [storeName, setStoreName] = React.useState("Veyora Fashion Atelier");
-  const [currency, setCurrency] = React.useState("USD ($)");
+  const [currency, setCurrency] = React.useState("INR (₹)");
   const [freeShippingThreshold, setFreeShippingThreshold] = React.useState("150");
   const [enableExpress, setEnableExpress] = React.useState(true);
   const [loading, setLoading] = React.useState(true);
@@ -25,7 +25,7 @@ export default function AdminSettingsPage() {
       const data = await adminSystemApi.getSettings();
       if (data) {
         setStoreName(data.storeName || "Veyora Fashion Atelier");
-        setCurrency(data.currency || "USD ($)");
+        setCurrency(data.currency || "INR (₹)");
         setFreeShippingThreshold(String(data.freeShippingThreshold ?? 150));
         setEnableExpress(Boolean(data.enableExpress));
       }
@@ -114,7 +114,7 @@ export default function AdminSettingsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold">Free Express Shipping Threshold ($)</label>
+              <label className="text-xs font-semibold">Free Express Shipping Threshold (₹)</label>
               <Input
                 type="number"
                 value={freeShippingThreshold}

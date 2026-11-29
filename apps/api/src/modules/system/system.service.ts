@@ -13,7 +13,7 @@ export class SystemService {
       setting = await Setting.create({
         key: "global_settings",
         storeName: "Veyora Fashion Atelier",
-        currency: "USD ($)",
+        currency: "INR (₹)",
         freeShippingThreshold: 150,
         enableExpress: true,
       });

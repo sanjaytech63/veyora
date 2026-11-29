@@ -31,10 +31,15 @@ export function ProductCard({
     setActiveImage(product.images?.[0]?.url || "");
   }, [product.images]);
 
-  const isDiscounted = product.compareAtPrice && product.compareAtPrice > product.price;
-  const discountPercent = isDiscounted
-    ? Math.round(((product.compareAtPrice! - product.price) / product.compareAtPrice!) * 100)
-    : 0;
+  const isDiscounted = Boolean(
+    product.hasActiveDiscount && product.discount?.isActive && product.discount.value > 0
+  );
+  const sellingPrice = isDiscounted ? (product.effectivePrice ?? product.price) : product.price;
+  const discountLabel = isDiscounted
+    ? product.discount!.type === "percentage"
+      ? `-${product.discount!.value}%`
+      : `-₹${product.discount!.value}`
+    : null;
 
   // Extract distinct colors
   const colorVariants = React.useMemo(() => {
@@ -121,8 +126,7 @@ export function ProductCard({
         >
           {activeImage ? (
             <OptimizedImage
-              src={activeImage || "/veyora-kurti-primary.jpg"}
-              fallbackSrc="/veyora-kurti-primary.jpg"
+              src={activeImage}
               alt={product.title}
               fill
               priority={priority}
@@ -148,9 +152,9 @@ export function ProductCard({
                 Festive Edit
               </span>
             ) : null}
-            {isDiscounted && (
+            {discountLabel && (
               <span className="inline-flex items-center rounded-full border border-white/20 bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-950 shadow-xs backdrop-blur-md tabular-nums">
-                -{discountPercent}%
+                {discountLabel}
               </span>
             )}
           </div>
@@ -252,11 +256,11 @@ export function ProductCard({
         <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-3.5">
           <div className="flex items-baseline gap-2 tabular-nums">
             <span className="text-base font-bold tracking-tight text-foreground">
-              ${product.price.toFixed(2)}
+              ₹{sellingPrice.toFixed(2)}
             </span>
             {isDiscounted && (
               <span className="text-xs font-normal text-muted-foreground line-through">
-                ${product.compareAtPrice!.toFixed(2)}
+                ₹{product.price.toFixed(2)}
               </span>
             )}
           </div>

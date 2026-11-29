@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  DollarSign,
+  DollarSign as IndianRupee,
   ShoppingBag,
   Boxes,
   Users,
@@ -216,7 +216,7 @@ export function DashboardClient() {
               Total Revenue
             </CardTitle>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <DollarSign className="h-4 w-4" />
+              <IndianRupee className="h-4 w-4" />
             </div>
           </CardHeader>
           <CardContent>

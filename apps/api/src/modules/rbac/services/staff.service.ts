@@ -14,6 +14,8 @@ import {
 import { BadRequestError, NotFoundError, ForbiddenError } from "@veyora/utils";
 import { auditLogService, LogActor } from "./audit-log.service";
 import { hasPermission } from "../permission-registry";
+import { emailService } from "../../email/email.service";
+import { env } from "../../../config/env";
 
 export class StaffService {
   /**
@@ -276,6 +278,10 @@ export class StaffService {
       assignedRoles: populatedRoles.map((r) => r.name),
       customPermissions: user.customPermissions,
     });
+
+    void emailService
+      .sendStaffInvitation(user.email, user.role, `${env.ADMIN_URL}/login`, user.firstName)
+      .catch(() => {});
 
     return this.formatStaffDto(user, populatedRoles);
   }

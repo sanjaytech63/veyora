@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { ArrowRight, LoaderCircle, CheckCircle2 } from "lucide-react";
 import { z } from "zod";
 import { cn } from "@/lib/utils";
@@ -106,19 +108,24 @@ export function FooterNewsletter({ className }: { className?: string }) {
             )}
           </Button>
         </div>
-        <label className="flex items-start gap-2 text-[11px] text-muted-foreground">
-          <input
-            type="checkbox"
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="footer-newsletter-consent"
+            className="shadow-none"
             checked={consent}
-            onChange={(event) => {
-              setConsent(event.target.checked);
+            onCheckedChange={(checked) => {
+              setConsent(checked === true);
               if (errorMessage) setErrorMessage(null);
             }}
             disabled={status === "loading"}
-            className="mt-0.5 h-3.5 w-3.5 rounded border-border"
           />
-          <span>I agree to receive Veyora newsletter emails.</span>
-        </label>
+          <Label
+            htmlFor="footer-newsletter-consent"
+            className="cursor-pointer text-[11px] pt-0.5 font-normal leading-none text-muted-foreground"
+          >
+            I agree to receive Veyora newsletter emails.
+          </Label>
+        </div>
 
         {errorMessage && (
           <p

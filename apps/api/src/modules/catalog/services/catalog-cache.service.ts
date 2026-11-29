@@ -86,6 +86,7 @@ export class CatalogCacheService {
       this.invalidatePattern("search:*"),
       this.invalidatePattern("catalog:*"),
       this.invalidatePattern("suggestions:*"),
+      this.invalidatePattern("storefront:*"),
     ]);
   }
 }

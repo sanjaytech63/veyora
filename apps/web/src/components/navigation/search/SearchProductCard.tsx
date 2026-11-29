@@ -73,11 +73,11 @@ export function SearchProductCard({
 
       <div className="text-right shrink-0">
         <div className="text-sm font-bold text-foreground tabular-nums">
-          ${product.price.toFixed(2)}
+          ₹{product.price.toFixed(2)}
         </div>
         {hasDiscount && (
           <div className="text-[11px] text-muted-foreground line-through tabular-nums">
-            ${product.compareAtPrice?.toFixed(2)}
+            ₹{product.compareAtPrice?.toFixed(2)}
           </div>
         )}
       </div>

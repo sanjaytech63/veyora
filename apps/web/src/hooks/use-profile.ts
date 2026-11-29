@@ -115,6 +115,13 @@ export function useUploadAvatar() {
     onSuccess: (updatedProfile) => {
       queryClient.setQueryData(profileKeys.current(), updatedProfile);
       queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        useAuthStore.getState().setUser({
+          ...currentUser,
+          avatar: updatedProfile.avatar ?? null,
+        });
+      }
       notifyApiSuccess(updatedProfile);
     },
     onError: (error: Error) => {
@@ -131,6 +138,13 @@ export function useRemoveAvatar() {
     onSuccess: (updatedProfile) => {
       queryClient.setQueryData(profileKeys.current(), updatedProfile);
       queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        useAuthStore.getState().setUser({
+          ...currentUser,
+          avatar: updatedProfile.avatar ?? null,
+        });
+      }
       notifyApiSuccess(updatedProfile);
     },
     onError: (error: Error) => {

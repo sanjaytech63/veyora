@@ -2,6 +2,7 @@ import { CookieOptions, Response } from "express";
 import { env } from "../../../config/env";
 
 export const AUTH_COOKIE_NAME = "refreshToken";
+export const ADMIN_AUTH_COOKIE_NAME = "adminRefreshToken";
 
 /**
  * Standardized cookie options for session refresh tokens
@@ -40,13 +41,15 @@ export function getClearRefreshTokenCookieOptions(): CookieOptions {
 /**
  * Sets the refresh token HTTP-only cookie on the Express response
  */
-export function setRefreshTokenCookie(res: Response, token: string): void {
-  res.cookie(AUTH_COOKIE_NAME, token, getRefreshTokenCookieOptions());
+export function setRefreshTokenCookie(res: Response, token: string, isAdmin = false): void {
+  const cookieName = isAdmin ? ADMIN_AUTH_COOKIE_NAME : AUTH_COOKIE_NAME;
+  res.cookie(cookieName, token, getRefreshTokenCookieOptions());
 }
 
 /**
  * Clears the refresh token HTTP-only cookie on the Express response
  */
-export function clearRefreshTokenCookie(res: Response): void {
-  res.clearCookie(AUTH_COOKIE_NAME, getClearRefreshTokenCookieOptions());
+export function clearRefreshTokenCookie(res: Response, isAdmin = false): void {
+  const cookieName = isAdmin ? ADMIN_AUTH_COOKIE_NAME : AUTH_COOKIE_NAME;
+  res.clearCookie(cookieName, getClearRefreshTokenCookieOptions());
 }

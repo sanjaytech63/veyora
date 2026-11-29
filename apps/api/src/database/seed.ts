@@ -11,6 +11,9 @@ import { Inventory } from "../modules/inventory/models/inventory.model";
 import { StockMovement } from "../modules/inventory/models/stock-movement.model";
 import { Review } from "../modules/review/models/review.model";
 import { reviewService } from "../modules/review/services/review.service";
+import { HeroSlide } from "../modules/storefront/models/hero-slide.model";
+import { PromotionalBanner } from "../modules/storefront/models/promotional-banner.model";
+import { HomepageConfig } from "../modules/storefront/models/homepage-config.model";
 
 const ADMIN_PERMISSIONS: UserPermission[] = [
   "read:users",
@@ -835,6 +838,139 @@ export async function runDatabaseSeed(): Promise<void> {
         await reviewService.recalculateProductRating(firstProduct._id);
         logger.info("Seeded initial luxury fashion product reviews");
       }
+    }
+
+    // 6. Seed Storefront Hero Slides, Promotional Banners & Homepage Config
+    const existingSlides = await HeroSlide.countDocuments();
+    if (existingSlides === 0) {
+      await HeroSlide.create([
+        {
+          title: "Ethnic Wear For Every You",
+          subtitle: "Traditional Meets Trendy",
+          description:
+            "Kurti sets, lehengas and more — crafted for comfort, confidence and celebrations.",
+          desktopImage: "/veyora-kurti-primary.jpg",
+          mobileImage: "/veyora-kurti-primary.jpg",
+          altText: "Veyora Ethnic Wear Collection",
+          scriptTag: "Ethnic Style Redefined",
+          ctaLabel: "Shop Now",
+          ctaUrl: "/shop",
+          position: 0,
+          isActive: true,
+        },
+        {
+          title: "Handcrafted Festive Grace",
+          subtitle: "The Festive Edit",
+          description:
+            "Heirloom embroideries, breathable silks and timeless silhouettes tailored for every celebration.",
+          desktopImage: "/veyora-kurti-festive.jpg",
+          mobileImage: "/veyora-kurti-festive.jpg",
+          altText: "Veyora Festive Edit",
+          scriptTag: "Grace in Every Thread",
+          ctaLabel: "Explore Festive",
+          ctaUrl: "/collections",
+          position: 1,
+          isActive: true,
+        },
+      ]);
+      logger.info("Seeded storefront hero slides");
+    }
+
+    const existingBanners = await PromotionalBanner.countDocuments();
+    if (existingBanners === 0) {
+      await PromotionalBanner.create([
+        {
+          title: "Flat 20% Off",
+          subtitle: "Limited Time",
+          description: "On Selected Ethnic Wear",
+          desktopImage: "/veyora-kurti-festive.jpg",
+          mobileImage: "/veyora-kurti-festive.jpg",
+          altText: "Limited time ethnic wear offer",
+          ctaLabel: "Shop Sale",
+          ctaUrl: "/shop",
+          offerText: "Flat 20% Off",
+          badgeText: "Limited Time",
+          position: 0,
+          isActive: true,
+        },
+      ]);
+      logger.info("Seeded storefront promotional banners");
+    }
+
+    const existingHomepageConfig = await HomepageConfig.findOne({ key: "default" });
+    if (!existingHomepageConfig) {
+      await HomepageConfig.create({
+        key: "default",
+        sections: [
+          { id: "hero", type: "hero", position: 0, isActive: true },
+          {
+            id: "categories",
+            type: "categories",
+            eyebrow: "SHOP BY CATEGORY",
+            title: "Explore Our Collections",
+            viewAllHref: "/categories",
+            position: 1,
+            isActive: true,
+          },
+          {
+            id: "trending",
+            type: "products",
+            eyebrow: "TRENDING NOW",
+            title: "Popular Picks",
+            productFilter: "trending",
+            limit: 8,
+            position: 2,
+            isActive: true,
+          },
+          { id: "promotional-banner", type: "promotional-banner", position: 3, isActive: true },
+          {
+            id: "best-sellers",
+            type: "products",
+            eyebrow: "BEST SELLERS",
+            title: "Loved by Our Customers",
+            viewAllHref: "/shop",
+            productFilter: "bestseller",
+            limit: 8,
+            position: 4,
+            isActive: true,
+          },
+        ],
+        trustBenefits: [
+          {
+            id: "benefit-fabric",
+            title: "Premium Fabric",
+            subtitle: "For Lasting Comfort",
+            icon: "gem",
+            position: 0,
+            isActive: true,
+          },
+          {
+            id: "benefit-designs",
+            title: "Trendy Designs",
+            subtitle: "For Every Occasion",
+            icon: "sparkles",
+            position: 1,
+            isActive: true,
+          },
+          {
+            id: "benefit-fit",
+            title: "Perfect Fit",
+            subtitle: "For All Body Types",
+            icon: "ruler",
+            position: 2,
+            isActive: true,
+          },
+          {
+            id: "benefit-delivery",
+            title: "Fast & Secure Delivery",
+            subtitle: "Across India",
+            icon: "truck",
+            position: 3,
+            isActive: true,
+          },
+        ],
+      });
+      logger.info("Seeded default storefront homepage config");
     }
 
     logger.info("Veyora Fashion database seeding completed successfully!");

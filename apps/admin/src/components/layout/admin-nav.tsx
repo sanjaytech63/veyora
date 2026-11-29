@@ -20,6 +20,8 @@ import {
   UserCheck,
   ShieldCheck,
   History,
+  LayoutTemplate,
+  Mail,
 } from "lucide-react";
 
 export interface NavItem {
@@ -31,6 +33,7 @@ export interface NavItem {
 
 export const adminNavItems: NavItem[] = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
+  { title: "Storefront & Banners", href: "/storefront", icon: LayoutTemplate },
   { title: "Products & Apparel", href: "/products", icon: Package },
   { title: "Fashion Categories", href: "/categories", icon: FolderTree },
   { title: "Curated Collections", href: "/collections", icon: Sparkles },
@@ -44,6 +47,7 @@ export const adminNavItems: NavItem[] = [
   { title: "Staff & Team", href: "/staff", icon: UserCheck },
   { title: "Roles & Permissions", href: "/roles", icon: ShieldCheck },
   { title: "Security Audit", href: "/audit-logs", icon: History },
+  { title: "Email Deliveries", href: "/email-deliveries", icon: Mail },
   { title: "Settings", href: "/settings", icon: Settings },
 ];
 

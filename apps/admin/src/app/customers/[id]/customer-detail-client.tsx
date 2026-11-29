@@ -34,7 +34,7 @@ import {
   XCircle,
   MapPin,
   ShoppingBag,
-  DollarSign,
+  IndianRupee,
   TrendingUp,
   Clock,
   ShieldCheck,
@@ -290,12 +290,12 @@ export function CustomerDetailClient({ customerId }: CustomerDetailClientProps) 
               <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Lifetime Spend
               </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+              <IndianRupee className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-serif">
-                $
-                {customer.totalSpent.toLocaleString(undefined, {
+                ₹
+                {customer.totalSpent.toLocaleString("en-IN", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
@@ -326,7 +326,7 @@ export function CustomerDetailClient({ customerId }: CustomerDetailClientProps) 
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-serif">
-                ${customer.averageOrderValue.toFixed(2)}
+                ₹{customer.averageOrderValue.toFixed(2)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">Spend per checkout</p>
             </CardContent>
@@ -555,7 +555,7 @@ export function CustomerDetailClient({ customerId }: CustomerDetailClientProps) 
                           </TableCell>
                           <TableCell>{order.items?.length || 0} items</TableCell>
                           <TableCell className="font-serif font-semibold">
-                            ${order.total.toFixed(2)}
+                            ₹{order.total.toFixed(2)}
                           </TableCell>
                           <TableCell className="text-right">
                             <Button

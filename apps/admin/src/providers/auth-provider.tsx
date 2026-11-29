@@ -42,7 +42,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
             setUnauthenticated();
             return;
           }
-          if (err.statusCode === 0 || err.statusCode >= 500) {
+          if (err.statusCode === 0 || err.statusCode === 429 || err.statusCode >= 500) {
             setError(err.message || "Unable to connect to administrator authentication service.");
             return;
           }

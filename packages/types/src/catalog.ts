@@ -2,7 +2,18 @@
  * Product, Category & Brand Catalog Types for Veyora
  */
 
+import type { DiscountType } from "./coupon";
+
 export type ProductStatus = "draft" | "active" | "archived";
+
+export interface DiscountConfig {
+  isActive: boolean;
+  type: DiscountType;
+  value: number;
+  label?: string;
+  startDate?: string | null;
+  endDate?: string | null;
+}
 
 export interface ProductImage {
   url: string;
@@ -40,6 +51,9 @@ export interface Product {
   price: number;
   compareAtPrice?: number;
   costPrice?: number;
+  discount?: DiscountConfig;
+  effectivePrice?: number;
+  hasActiveDiscount?: boolean;
   sku: string;
   barcode?: string;
   stock: number;

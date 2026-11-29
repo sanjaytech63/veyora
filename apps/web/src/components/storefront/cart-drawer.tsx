@@ -73,7 +73,7 @@ export function CartDrawer() {
                 {amountToFreeShipping > 0 ? (
                   <>
                     Add{" "}
-                    <strong className="text-foreground">${amountToFreeShipping.toFixed(2)}</strong>{" "}
+                    <strong className="text-foreground">₹{amountToFreeShipping.toFixed(2)}</strong>{" "}
                     for free express shipping
                   </>
                 ) : (
@@ -225,11 +225,11 @@ export function CartDrawer() {
 
                     <div className="text-right tabular-nums">
                       <div className="text-xs font-bold text-foreground">
-                        ${(item.price * item.quantity).toFixed(2)}
+                        ₹{(item.price * item.quantity).toFixed(2)}
                       </div>
                       {item.quantity > 1 && (
                         <div className="text-[10px] text-muted-foreground">
-                          ${item.price.toFixed(2)} each
+                          ₹{item.price.toFixed(2)} each
                         </div>
                       )}
                     </div>
@@ -247,13 +247,13 @@ export function CartDrawer() {
               <div className="flex justify-between font-medium text-muted-foreground">
                 <span>Subtotal</span>
                 <span className="text-foreground font-semibold tabular-nums">
-                  ${subtotal.toFixed(2)}
+                  ₹{subtotal.toFixed(2)}
                 </span>
               </div>
               {totals.discount > 0 && (
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
                   <span>Privilege Discount</span>
-                  <span className="tabular-nums">-${totals.discount.toFixed(2)}</span>
+                  <span className="tabular-nums">-₹{totals.discount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between text-muted-foreground">
@@ -264,13 +264,13 @@ export function CartDrawer() {
                       Free Express
                     </span>
                   ) : (
-                    `$${totals.shipping.toFixed(2)}`
+                    `₹${totals.shipping.toFixed(2)}`
                   )}
                 </span>
               </div>
               <div className="flex justify-between text-muted-foreground">
                 <span>Estimated Tax (8%)</span>
-                <span className="tabular-nums">${totals.estimatedTax.toFixed(2)}</span>
+                <span className="tabular-nums">₹{totals.estimatedTax.toFixed(2)}</span>
               </div>
             </div>
 
@@ -278,7 +278,7 @@ export function CartDrawer() {
 
             <div className="flex items-center justify-between text-sm font-bold text-foreground">
               <span>Estimated Total</span>
-              <span className="text-base tabular-nums">${totals.total.toFixed(2)}</span>
+              <span className="text-base tabular-nums">₹{totals.total.toFixed(2)}</span>
             </div>
 
             <div className="flex flex-col gap-2 pt-1">

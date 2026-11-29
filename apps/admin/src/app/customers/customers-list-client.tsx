@@ -47,7 +47,7 @@ import {
   RefreshCw,
   Users,
   UserCheck,
-  DollarSign,
+  IndianRupee,
   TrendingUp,
   MoreVertical,
   CheckCircle2,
@@ -233,7 +233,7 @@ export function CustomersListClient() {
               <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Cumulative Spend
               </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+              <IndianRupee className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-serif">
@@ -255,7 +255,7 @@ export function CustomersListClient() {
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold font-serif">${avgOrderVal.toFixed(2)}</div>
+              <div className="text-2xl font-bold font-serif">₹{avgOrderVal.toFixed(2)}</div>
               <p className="text-xs text-muted-foreground mt-1">Average order value</p>
             </CardContent>
           </Card>
@@ -391,7 +391,7 @@ export function CustomersListClient() {
                     </TableCell>
 
                     <TableCell className="font-serif font-semibold text-sm">
-                      ${customer.totalSpent.toFixed(2)}
+                      ₹{customer.totalSpent.toFixed(2)}
                     </TableCell>
 
                     <TableCell className="text-xs text-muted-foreground">

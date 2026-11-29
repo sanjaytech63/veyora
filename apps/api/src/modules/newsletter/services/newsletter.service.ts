@@ -1,6 +1,7 @@
 import { NewsletterSubscribeInput } from "@veyora/validators";
 import { NewsletterSubscribeResult } from "@veyora/types";
 import { NewsletterSubscriptionModel } from "../models/newsletter-subscription.model";
+import { emailService } from "../../email/email.service";
 
 export class NewsletterService {
   public async subscribe(input: NewsletterSubscribeInput): Promise<NewsletterSubscribeResult> {
@@ -29,6 +30,8 @@ export class NewsletterService {
         setDefaultsOnInsert: true,
       }
     );
+
+    void emailService.sendNewsletterConfirmation(normalizedEmail).catch(() => {});
 
     return { accepted: true, status: "pending" };
   }

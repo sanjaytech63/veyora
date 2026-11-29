@@ -23,7 +23,7 @@ import {
 } from "@veyora/types";
 import { BadRequestError, NotFoundError, ConflictError } from "@veyora/utils";
 import { notificationService } from "../../notification/services/notification.service";
-import { queueRegistry } from "../../../infrastructure/queues/queue-registry";
+import { emailService } from "../../email/email.service";
 import { eventPublisher } from "../../../infrastructure/events/event-publisher";
 
 export class ShippingService {
@@ -386,18 +386,14 @@ export class ShippingService {
         });
       }
 
-      await queueRegistry.addEmailJob({
-        type: "shipping-notification",
-        recipient: order.customerEmail,
-        recipientName: order.customerName,
-        data: {
-          orderNumber: order.orderNumber,
-          trackingNumber: shipment.trackingNumber,
-          carrier: shipment.carrierName,
-          trackingUrl: shipment.trackingUrl,
-        },
-        idempotencyKey: `email:shipping-notif:${shipment._id.toString()}`,
-      });
+      await emailService.sendShippingNotification(
+        shipment._id.toString(),
+        order.orderNumber,
+        order.customerEmail,
+        shipment.trackingNumber,
+        shipment.carrierName,
+        order.customerName
+      );
 
       eventPublisher.publishShipmentUpdate({
         id: shipment._id.toString(),
@@ -517,6 +513,17 @@ export class ShippingService {
               idempotencyKey: `shipping-delivered:${shipment._id.toString()}`,
             });
           }
+
+          await emailService.enqueueEmail({
+            type: "delivery-confirmation",
+            recipient: linkedOrder.customerEmail,
+            recipientName: linkedOrder.customerName,
+            data: {
+              orderNumber: linkedOrder.orderNumber,
+              shipmentNumber: shipment.shipmentNumber,
+            },
+            idempotencyKey: `email:delivery:${shipment._id.toString()}`,
+          });
         } catch {
           // ignore background notification failure
         }

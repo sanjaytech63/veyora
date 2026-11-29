@@ -1,3 +1,5 @@
+import type { UserAvatarDto } from "./profile";
+
 /**
  * Authentication & Authorization Types for Veyora
  */
@@ -21,6 +23,7 @@ export interface AuthUser {
   role: UserRole;
   permissions: UserPermission[];
   isEmailVerified: boolean;
+  avatar?: UserAvatarDto | null;
 }
 
 export interface JwtAccessPayload {

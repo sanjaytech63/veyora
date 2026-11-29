@@ -47,11 +47,38 @@ interface PopulatedProductDoc extends IProduct {
 }
 
 export class ProductService {
+  private computeDiscountState(price: number, discount?: IProduct["discount"], now = new Date()) {
+    if (!discount || !discount.isActive || !discount.value || discount.value <= 0) {
+      return { hasActiveDiscount: false, effectivePrice: price };
+    }
+    if (discount.startDate && discount.startDate > now) {
+      return { hasActiveDiscount: false, effectivePrice: price };
+    }
+    if (discount.endDate && discount.endDate < now) {
+      return { hasActiveDiscount: false, effectivePrice: price };
+    }
+
+    const effectivePrice =
+      discount.type === "percentage"
+        ? Math.max(0, Math.round(price * (1 - Math.min(discount.value, 95) / 100)))
+        : Math.max(0, Math.round(price - discount.value));
+
+    return {
+      hasActiveDiscount: effectivePrice < price,
+      effectivePrice,
+    };
+  }
+
   private toProductDto(
     doc: IProduct,
     categoryDoc?: PopulatedCategory,
     brandDoc?: PopulatedBrand
   ): ProductType {
+    const { hasActiveDiscount, effectivePrice } = this.computeDiscountState(
+      doc.price,
+      doc.discount
+    );
+
     return {
       id: doc._id.toString(),
       title: doc.title,
@@ -60,6 +87,18 @@ export class ProductService {
       price: doc.price,
       compareAtPrice: doc.compareAtPrice,
       costPrice: doc.costPrice,
+      discount: doc.discount
+        ? {
+            isActive: Boolean(doc.discount.isActive),
+            type: doc.discount.type || "percentage",
+            value: doc.discount.value || 0,
+            label: doc.discount.label || undefined,
+            startDate: doc.discount.startDate ? doc.discount.startDate.toISOString() : null,
+            endDate: doc.discount.endDate ? doc.discount.endDate.toISOString() : null,
+          }
+        : undefined,
+      effectivePrice,
+      hasActiveDiscount,
       sku: doc.sku,
       barcode: doc.barcode,
       stock: doc.stock,
@@ -186,6 +225,16 @@ export class ProductService {
       price: input.price,
       compareAtPrice: input.compareAtPrice,
       costPrice: input.costPrice,
+      discount: input.discount
+        ? {
+            isActive: Boolean(input.discount.isActive),
+            type: input.discount.type || "percentage",
+            value: input.discount.value || 0,
+            label: input.discount.label || "",
+            startDate: input.discount.startDate ? new Date(input.discount.startDate) : null,
+            endDate: input.discount.endDate ? new Date(input.discount.endDate) : null,
+          }
+        : undefined,
       sku: input.sku.toUpperCase().trim(),
       barcode: input.barcode?.trim() || "",
       stock: input.stock ?? 0,
@@ -250,6 +299,16 @@ export class ProductService {
     if (input.price !== undefined) product.price = input.price;
     if (input.compareAtPrice !== undefined) product.compareAtPrice = input.compareAtPrice;
     if (input.costPrice !== undefined) product.costPrice = input.costPrice;
+    if (input.discount !== undefined) {
+      product.discount = {
+        isActive: Boolean(input.discount.isActive),
+        type: input.discount.type || "percentage",
+        value: input.discount.value || 0,
+        label: input.discount.label || "",
+        startDate: input.discount.startDate ? new Date(input.discount.startDate) : null,
+        endDate: input.discount.endDate ? new Date(input.discount.endDate) : null,
+      };
+    }
     if (input.barcode !== undefined) product.barcode = input.barcode.trim();
     if (input.stock !== undefined) product.stock = input.stock;
     if (input.trackQuantity !== undefined) product.trackQuantity = input.trackQuantity;

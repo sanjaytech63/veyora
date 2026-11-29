@@ -5,12 +5,39 @@
 import { NotificationType } from "./notification";
 
 export type EmailType =
+  | "otp"
+  | "welcome"
+  | "password-reset"
+  | "password-changed"
+  | "login-alert"
   | "order-confirmation"
   | "payment-confirmation"
+  | "payment-failed"
+  | "order-cancellation"
+  | "order-refund"
   | "shipping-notification"
-  | "password-reset"
-  | "otp"
-  | "order-cancellation";
+  | "delivery-confirmation"
+  | "newsletter-confirmation"
+  | "newsletter-unsubscribe"
+  | "staff-invitation"
+  | "admin-alert";
+
+export type EmailDeliveryStatus = "queued" | "processing" | "sent" | "failed";
+
+export interface EmailDeliveryDto {
+  id: string;
+  eventId: string;
+  recipient: string;
+  templateId: EmailType;
+  status: EmailDeliveryStatus;
+  attempts: number;
+  providerMessageId?: string;
+  lastErrorCode?: string;
+  lastErrorAt?: string;
+  sentAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface EmailJobPayload {
   type: EmailType;

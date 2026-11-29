@@ -27,7 +27,7 @@ const settingSchema = new Schema<ISetting>(
     currency: {
       type: String,
       required: true,
-      default: "USD ($)",
+      default: "INR (₹)",
     },
     freeShippingThreshold: {
       type: Number,

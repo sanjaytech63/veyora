@@ -6,6 +6,17 @@ import { z } from "zod";
 export const productStatusSchema = z.enum(["draft", "active", "archived"]);
 export type ProductStatus = z.infer<typeof productStatusSchema>;
 
+export const discountConfigSchema = z.object({
+  isActive: z.boolean().default(false),
+  type: z.enum(["percentage", "fixed"]).default("percentage"),
+  value: z.coerce.number().min(0, "Discount value cannot be negative").default(0),
+  label: z.string().trim().max(60).optional(),
+  startDate: z.string().datetime().nullable().optional(),
+  endDate: z.string().datetime().nullable().optional(),
+});
+
+export type DiscountConfigInput = z.infer<typeof discountConfigSchema>;
+
 /**
  * Product Image Schema
  */
@@ -70,6 +81,7 @@ export const createProductSchema = z.object({
   price: z.coerce.number().positive("Price must be greater than 0"),
   compareAtPrice: z.coerce.number().positive("Compare at price must be greater than 0").optional(),
   costPrice: z.coerce.number().nonnegative("Cost price cannot be negative").optional(),
+  discount: discountConfigSchema.optional(),
   sku: z.string().min(1, "SKU is required").trim().toUpperCase(),
   barcode: z.string().trim().optional(),
   stock: z.coerce.number().int().nonnegative("Stock cannot be negative").default(0),

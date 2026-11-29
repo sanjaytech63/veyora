@@ -4,6 +4,7 @@ import { Session } from "../models/session.model";
 import { passwordService } from "./password.service";
 import { tokenService } from "./token.service";
 import { otpService } from "./otp.service";
+import { emailService } from "../../email/email.service";
 import { AuthUser, AuthTokens, SessionInfo, OtpType } from "@veyora/types";
 import { RegisterInput, LoginInput, ResetPasswordInput } from "@veyora/validators";
 import {
@@ -32,6 +33,16 @@ export class AuthService {
       role: user.role,
       permissions: user.permissions,
       isEmailVerified: user.isEmailVerified,
+      avatar: user.avatar
+        ? {
+            publicId: user.avatar.publicId,
+            secureUrl: user.avatar.secureUrl,
+            width: user.avatar.width,
+            height: user.avatar.height,
+            format: user.avatar.format,
+            bytes: user.avatar.bytes,
+          }
+        : null,
     };
   }
 
@@ -64,6 +75,11 @@ export class AuthService {
 
     const otp = otpService.generateOtp();
     await otpService.saveOtp(user.email, otp, "EMAIL_VERIFICATION");
+    void emailService
+      .sendVerificationOtp(user.email, otp, user.firstName)
+      .catch((err) =>
+        logger.warn({ err, email: user.email }, "Failed to enqueue verification OTP email")
+      );
 
     logger.info(
       { userId: user._id.toString(), email: user.email },
@@ -93,8 +109,15 @@ export class AuthService {
       throw new NotFoundError("Account not found.");
     }
 
+    const wasAlreadyVerified = user.isEmailVerified;
     user.isEmailVerified = true;
     await user.save();
+
+    if (!wasAlreadyVerified) {
+      void emailService
+        .sendWelcomeEmail(user._id.toString(), user.email, user.firstName)
+        .catch((err) => logger.warn({ err, email: user.email }, "Failed to enqueue welcome email"));
+    }
 
     // Create session and tokens
     const familyId = crypto.randomUUID();
@@ -142,6 +165,15 @@ export class AuthService {
 
     const otp = otpService.generateOtp();
     await otpService.saveOtp(normalizedEmail, otp, type);
+
+    const emailPromise =
+      type === "EMAIL_VERIFICATION"
+        ? emailService.sendVerificationOtp(normalizedEmail, otp, user.firstName)
+        : emailService.sendPasswordResetEmail(normalizedEmail, otp, user.firstName);
+
+    void emailPromise.catch((err) =>
+      logger.warn({ err, email: normalizedEmail, type }, "Failed to enqueue resend OTP email")
+    );
 
     logger.info({ email: normalizedEmail, type }, "New OTP generated and dispatched.");
 
@@ -450,6 +482,11 @@ export class AuthService {
 
     const otp = otpService.generateOtp();
     await otpService.saveOtp(normalizedEmail, otp, "PASSWORD_RESET");
+    void emailService
+      .sendPasswordResetEmail(normalizedEmail, otp, user.firstName)
+      .catch((err) =>
+        logger.warn({ err, email: normalizedEmail }, "Failed to enqueue password reset email")
+      );
 
     logger.info({ email: normalizedEmail }, "Password reset OTP generated.");
 
@@ -474,11 +511,23 @@ export class AuthService {
 
     user.passwordHash = await passwordService.hashPassword(input.newPassword);
     // Resetting password via email verification inherently verifies ownership of the email
+    const wasAlreadyVerified = user.isEmailVerified;
     user.isEmailVerified = true;
     await user.save();
 
+    if (!wasAlreadyVerified) {
+      void emailService
+        .sendWelcomeEmail(user._id.toString(), user.email, user.firstName)
+        .catch((err) => logger.warn({ err, email: user.email }, "Failed to enqueue welcome email"));
+    }
+
     // Revoke all active sessions for this user on password change
     await Session.updateMany({ userId: user._id }, { isRevoked: true });
+    void emailService
+      .sendPasswordChangedEmail(user.email, user.firstName)
+      .catch((err) =>
+        logger.warn({ err, email: user.email }, "Failed to enqueue password changed email")
+      );
 
     logger.info(
       { userId: user._id.toString(), email: user.email },

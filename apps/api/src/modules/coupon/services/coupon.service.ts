@@ -186,9 +186,9 @@ export class CouponService {
     // 7. Minimum Order Spend
     if (coupon.minimumOrderAmount > 0 && eligibleSubtotal < coupon.minimumOrderAmount) {
       throw new BadRequestError(
-        `Coupon "${cleanCode}" requires a minimum spend of $${coupon.minimumOrderAmount.toFixed(
+        `Coupon "${cleanCode}" requires a minimum spend of ₹${coupon.minimumOrderAmount.toFixed(
           2
-        )} on eligible items (current: $${eligibleSubtotal.toFixed(2)}).`,
+        )} on eligible items (current: ₹${eligibleSubtotal.toFixed(2)}).`,
         undefined,
         ApiCouponCode.COUPON_MINIMUM_SPEND_NOT_MET
       );
@@ -221,7 +221,7 @@ export class CouponService {
       minimumOrderAmount: coupon.minimumOrderAmount,
       maxDiscountAmount: coupon.maxDiscountAmount || undefined,
       description: coupon.description || undefined,
-      message: `Coupon "${cleanCode}" applied successfully ($${discountAmount.toFixed(2)} savings).`,
+      message: `Coupon "${cleanCode}" applied successfully (₹${discountAmount.toFixed(2)} savings).`,
     };
   }
 

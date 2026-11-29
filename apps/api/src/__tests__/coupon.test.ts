@@ -341,7 +341,7 @@ describe("Phase L — Veyora Coupons & Promotions Integration Tests", () => {
       });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toContain("minimum spend of $250.00");
+      expect(res.body.message).toContain("minimum spend of ₹250.00");
     });
 
     it("should accept coupon when cart total meets or exceeds minimum spend threshold", async () => {

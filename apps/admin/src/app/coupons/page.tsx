@@ -45,7 +45,7 @@ import {
   Trash2,
   Tag,
   Percent,
-  DollarSign,
+  IndianRupee,
   TrendingUp,
   BarChart2,
   Calendar,
@@ -361,7 +361,7 @@ export default function AdminCouponsPage() {
               <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Discount Conceded
               </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+              <IndianRupee className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-serif">
@@ -466,7 +466,8 @@ export default function AdminCouponsPage() {
                               variant="outline"
                               className="gap-1 border-emerald-500/30 text-emerald-600 bg-emerald-500/5"
                             >
-                              <DollarSign className="h-3 w-3" />${coupon.discountValue} OFF
+                              <IndianRupee className="h-3 w-3" />
+                              {coupon.discountValue} OFF
                             </Badge>
                           )}
                           {isPercentage && coupon.maxDiscountAmount && (
@@ -624,7 +625,7 @@ export default function AdminCouponsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="percentage">Percentage Discount (%)</SelectItem>
-                      <SelectItem value="fixed">Fixed Deduction ($)</SelectItem>
+                      <SelectItem value="fixed">Fixed Deduction (₹)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -659,7 +660,7 @@ export default function AdminCouponsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="minOrderAmount">Minimum Spend Requirement ($)</Label>
+                  <Label htmlFor="minOrderAmount">Minimum Spend Requirement (₹)</Label>
                   <Input
                     id="minOrderAmount"
                     type="number"
@@ -672,7 +673,7 @@ export default function AdminCouponsPage() {
 
               {formDiscountType === "percentage" && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="maxDiscountAmount">Maximum Discount Cap ($) (Optional)</Label>
+                  <Label htmlFor="maxDiscountAmount">Maximum Discount Cap (₹) (Optional)</Label>
                   <Input
                     id="maxDiscountAmount"
                     type="number"
@@ -794,7 +795,7 @@ export default function AdminCouponsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="percentage">Percentage (%)</SelectItem>
-                      <SelectItem value="fixed">Fixed ($)</SelectItem>
+                      <SelectItem value="fixed">Fixed (₹)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -813,7 +814,7 @@ export default function AdminCouponsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="editMinOrderAmount">Minimum Spend ($)</Label>
+                  <Label htmlFor="editMinOrderAmount">Minimum Spend (₹)</Label>
                   <Input
                     id="editMinOrderAmount"
                     type="number"
@@ -823,7 +824,7 @@ export default function AdminCouponsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="editMaxDiscountAmount">Max Discount Cap ($)</Label>
+                  <Label htmlFor="editMaxDiscountAmount">Max Discount Cap (₹)</Label>
                   <Input
                     id="editMaxDiscountAmount"
                     type="number"
@@ -950,13 +951,13 @@ export default function AdminCouponsPage() {
                 <div className="bg-muted/40 p-3 rounded-lg border border-border/40 text-center">
                   <span className="text-xs text-muted-foreground">Discount Awarded</span>
                   <div className="text-xl font-bold font-serif mt-0.5 text-emerald-600 dark:text-emerald-400">
-                    ${analyticsData.totalDiscountGiven.toFixed(2)}
+                    ₹{analyticsData.totalDiscountGiven.toFixed(2)}
                   </div>
                 </div>
                 <div className="bg-muted/40 p-3 rounded-lg border border-border/40 text-center">
                   <span className="text-xs text-muted-foreground">Revenue Driven</span>
                   <div className="text-xl font-bold font-serif mt-0.5">
-                    ${analyticsData.totalRevenueGenerated.toFixed(2)}
+                    ₹{analyticsData.totalRevenueGenerated.toFixed(2)}
                   </div>
                 </div>
               </div>
@@ -990,9 +991,9 @@ export default function AdminCouponsPage() {
                             </TableCell>
                             <TableCell>{redemption.customerEmail || "Guest Patron"}</TableCell>
                             <TableCell className="text-emerald-600 font-medium">
-                              -${redemption.discountAmount.toFixed(2)}
+                              -₹{redemption.discountAmount.toFixed(2)}
                             </TableCell>
-                            <TableCell>${redemption.orderTotal.toFixed(2)}</TableCell>
+                            <TableCell>₹{redemption.orderTotal.toFixed(2)}</TableCell>
                             <TableCell className="text-right text-muted-foreground">
                               {new Date(redemption.appliedAt).toLocaleString()}
                             </TableCell>

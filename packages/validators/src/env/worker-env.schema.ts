@@ -12,6 +12,19 @@ export const workerEnvSchema = z.object({
   REDIS_TLS: z.coerce.boolean().optional().default(false),
   CONCURRENCY: z.coerce.number().int().positive().default(5),
   MONGODB_URI: z.string().default("mongodb://127.0.0.1:27017/veyora_dev"),
+  SMTP_HOST: z.string().optional().default(""),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_EMAIL: z.string().optional().default(""),
+  SMTP_PASSWORD: z.string().optional().default(""),
+  SMTP_SECURE: z.coerce.boolean().optional().default(false),
+  SMTP_FROM_NAME: z.string().default("Veyora"),
+  SMTP_FROM_EMAIL: z.string().default("noreply@veyora.local"),
+  WEB_URL: z.string().default("http://localhost:3000"),
+  ADMIN_URL: z.string().default("http://localhost:3001"),
+  API_URL: z.string().default("http://localhost:4000"),
+  EMAIL_ENABLED: z.coerce.boolean().optional().default(true),
+  EMAIL_QUEUE_NAME: z.string().default("email"),
+  EMAIL_MAX_RETRY_ATTEMPTS: z.coerce.number().int().positive().default(5),
 });
 
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;

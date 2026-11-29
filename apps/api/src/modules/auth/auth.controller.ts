@@ -5,12 +5,17 @@ import { UnauthorizedError } from "@veyora/utils";
 import { sendSuccess } from "../../utils/response";
 import {
   AUTH_COOKIE_NAME,
+  ADMIN_AUTH_COOKIE_NAME,
   setRefreshTokenCookie,
   clearRefreshTokenCookie,
 } from "./config/auth-cookie.config";
 
 export { setRefreshTokenCookie, clearRefreshTokenCookie };
 const COOKIE_NAME = AUTH_COOKIE_NAME;
+
+function isAdminClient(req: Request): boolean {
+  return req.headers["x-client-app"] === "admin" || req.query["scope"] === "admin";
+}
 
 function getRequestMetadata(req: Request): RequestMetadata {
   return {
@@ -112,7 +117,7 @@ export class AuthController {
       const meta = getRequestMetadata(req);
       const { user, tokens } = await authService.adminLogin(req.body, meta);
 
-      setRefreshTokenCookie(res, tokens.refreshToken);
+      setRefreshTokenCookie(res, tokens.refreshToken, true);
 
       sendSuccess(res, {
         statusCode: 200,
@@ -131,7 +136,9 @@ export class AuthController {
 
   async refreshTokens(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const rawRefreshToken = req.cookies?.[COOKIE_NAME] || req.body?.refreshToken;
+      const isAdmin = isAdminClient(req);
+      const cookieName = isAdmin ? ADMIN_AUTH_COOKIE_NAME : COOKIE_NAME;
+      const rawRefreshToken = req.cookies?.[cookieName] || req.body?.refreshToken;
       if (!rawRefreshToken) {
         throw new UnauthorizedError(
           "Refresh token is required.",
@@ -143,7 +150,7 @@ export class AuthController {
       const meta = getRequestMetadata(req);
       const { user, tokens } = await authService.refreshTokens(rawRefreshToken, meta);
 
-      setRefreshTokenCookie(res, tokens.refreshToken);
+      setRefreshTokenCookie(res, tokens.refreshToken, isAdmin);
 
       sendSuccess(res, {
         statusCode: 200,
@@ -162,10 +169,12 @@ export class AuthController {
 
   async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const rawRefreshToken = req.cookies?.[COOKIE_NAME] || req.body?.refreshToken;
+      const isAdmin = isAdminClient(req);
+      const cookieName = isAdmin ? ADMIN_AUTH_COOKIE_NAME : COOKIE_NAME;
+      const rawRefreshToken = req.cookies?.[cookieName] || req.body?.refreshToken;
       await authService.logout(rawRefreshToken, req.sessionId);
 
-      clearRefreshTokenCookie(res);
+      clearRefreshTokenCookie(res, isAdmin);
 
       sendSuccess(res, {
         statusCode: 200,

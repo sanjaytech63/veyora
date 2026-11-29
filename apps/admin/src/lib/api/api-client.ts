@@ -118,6 +118,7 @@ export class ApiClient {
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
+          "x-client-app": "admin",
         },
       });
 
@@ -187,6 +188,7 @@ export class ApiClient {
     const headers = new Headers(customHeaders);
 
     headers.set("Accept", "application/json");
+    headers.set("x-client-app", "admin");
 
     if (body && !(body instanceof FormData)) {
       headers.set("Content-Type", "application/json");

@@ -420,10 +420,10 @@ export function CustomerOrderDetailClient({ orderId }: { orderId: string }) {
 
                       <div className="text-right text-xs">
                         <div className="font-bold text-foreground tabular-nums">
-                          ${(item.price * item.quantity).toFixed(2)}
+                          ₹{(item.price * item.quantity).toFixed(2)}
                         </div>
                         <div className="text-[10px] text-muted-foreground">
-                          ${item.price.toFixed(2)} each
+                          ₹{item.price.toFixed(2)} each
                         </div>
                       </div>
                     </div>
@@ -611,14 +611,14 @@ export function CustomerOrderDetailClient({ orderId }: { orderId: string }) {
                   <div className="flex justify-between text-muted-foreground">
                     <span>Subtotal</span>
                     <span className="text-foreground font-semibold tabular-nums">
-                      ${order.subtotal.toFixed(2)}
+                      ₹{order.subtotal.toFixed(2)}
                     </span>
                   </div>
 
                   {order.discount > 0 && (
                     <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
                       <span>Privilege Discount</span>
-                      <span className="tabular-nums">-${order.discount.toFixed(2)}</span>
+                      <span className="tabular-nums">-₹{order.discount.toFixed(2)}</span>
                     </div>
                   )}
 
@@ -627,13 +627,13 @@ export function CustomerOrderDetailClient({ orderId }: { orderId: string }) {
                     <span>
                       {order.shippingCost === 0
                         ? "Complimentary"
-                        : `$${order.shippingCost.toFixed(2)}`}
+                        : `₹${order.shippingCost.toFixed(2)}`}
                     </span>
                   </div>
 
                   <div className="flex justify-between text-muted-foreground">
                     <span>Estimated Tax</span>
-                    <span className="tabular-nums">${order.tax.toFixed(2)}</span>
+                    <span className="tabular-nums">₹{order.tax.toFixed(2)}</span>
                   </div>
 
                   <Separator />
@@ -641,7 +641,7 @@ export function CustomerOrderDetailClient({ orderId }: { orderId: string }) {
                   <div className="flex items-baseline justify-between text-sm font-bold text-foreground pt-1">
                     <span>Authorized Total</span>
                     <span className="text-xl tabular-nums font-mono">
-                      ${order.total.toFixed(2)}
+                      ₹{order.total.toFixed(2)}
                     </span>
                   </div>
                 </div>

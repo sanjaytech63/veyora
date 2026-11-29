@@ -78,6 +78,11 @@ export function OptimizedImage({
   const [error, setError] = React.useState(false);
   const [loaded, setLoaded] = React.useState(false);
 
+  React.useEffect(() => {
+    setError(false);
+    setLoaded(false);
+  }, [src]);
+
   // If no source or error occurs and no fallback
   const isInvalid = !src || error;
 
@@ -179,6 +184,10 @@ export function OptimizedImage({
         height={!fill ? height || 600 : undefined}
         sizes={sizes || "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"}
         priority={priority}
+        unoptimized={
+          props.unoptimized ||
+          (typeof optimizedSrc === "string" && optimizedSrc.startsWith("data:"))
+        }
         placeholder={props.placeholder || (priority ? "empty" : "blur")}
         blurDataURL={props.blurDataURL || shimmerPlaceholder}
         onError={() => setError(true)}

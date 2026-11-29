@@ -23,7 +23,7 @@ import {
 } from "@veyora/utils";
 import crypto from "node:crypto";
 import { notificationService } from "../../notification/services/notification.service";
-import { queueRegistry } from "../../../infrastructure/queues/queue-registry";
+import { emailService } from "../../email/email.service";
 import { eventPublisher } from "../../../infrastructure/events/event-publisher";
 
 export class PaymentService {
@@ -277,17 +277,13 @@ export class PaymentService {
         });
       }
 
-      await queueRegistry.addEmailJob({
-        type: "payment-confirmation",
-        recipient: order.customerEmail,
-        recipientName: order.customerName,
-        data: {
-          orderNumber: order.orderNumber,
-          amount: payment.amount,
-          method: payment.provider,
-        },
-        idempotencyKey: `email:payment-conf:${payment._id.toString()}`,
-      });
+      await emailService.sendPaymentConfirmation(
+        payment._id.toString(),
+        order.orderNumber,
+        order.customerEmail,
+        payment.amount,
+        order.customerName
+      );
 
       eventPublisher.publishPaymentUpdate({
         id: payment._id.toString(),
@@ -391,6 +387,18 @@ export class PaymentService {
               });
               await order.save();
             }
+
+            if (order) {
+              void emailService
+                .sendPaymentConfirmation(
+                  payment._id.toString(),
+                  order.orderNumber,
+                  order.customerEmail,
+                  payment.amount,
+                  order.customerName
+                )
+                .catch(() => {});
+            }
           }
         }
       } else if (eventType === "payment.failed") {
@@ -442,7 +450,7 @@ export class PaymentService {
                 toStatus: totalRefunded >= order.total ? "refunded" : "refund_pending",
                 changedBy: "webhook",
                 role: "system",
-                reason: `Refund of $${refundAmount} confirmed via gateway webhook.`,
+                reason: `Refund of ₹${refundAmount} confirmed via gateway webhook.`,
                 timestamp: new Date(),
               });
               await order.save();
@@ -570,11 +578,21 @@ export class PaymentService {
       toStatus: order.status,
       changedBy: adminUser.email || adminUser.id,
       role: "admin",
-      reason: `Refund of $${refundAmount.toFixed(2)} processed (${reason || "Atelier return"})`,
+      reason: `Refund of ₹${refundAmount.toFixed(2)} processed (${reason || "Atelier return"})`,
       timestamp: new Date(),
     });
 
     await Promise.all([payment.save(), order.save()]);
+
+    void emailService
+      .sendOrderRefund(
+        refundId,
+        order.orderNumber,
+        order.customerEmail,
+        refundAmount,
+        order.customerName
+      )
+      .catch(() => {});
 
     return {
       refundId,

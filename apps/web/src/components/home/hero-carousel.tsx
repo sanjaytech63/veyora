@@ -2,155 +2,223 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Play } from "lucide-react";
-import { Product } from "@veyora/types";
-import { OptimizedImage } from "@/components/ui/optimized-image";
+import { AlertCircle, ArrowRight, RotateCcw } from "lucide-react";
+import type { HeroSlide } from "@veyora/types";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  // CarouselNext,
+  // CarouselPrevious,
+  type CarouselApi,
+} from "@/components/ui/carousel";
+import { OptimizedImage } from "@/components/ui/optimized-image";
 import { cn } from "@/lib/utils";
 
-export function HeroCarousel({ products }: { products: Product[] }) {
-  const [activeIndex, setActiveIndex] = React.useState(0);
-  const touchStart = React.useRef<number | null>(null);
-  const slides = products.filter((product) => product.images?.[0]?.url).slice(0, 3);
+interface HeroCarouselProps {
+  slides: HeroSlide[];
+  isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
+}
 
-  const move = React.useCallback(
-    (direction: -1 | 1) => {
-      if (slides.length < 2) return;
-      setActiveIndex((current) => (current + direction + slides.length) % slides.length);
-    },
-    [slides.length]
+export function HeroCarousel({
+  slides,
+  isLoading = false,
+  isError = false,
+  onRetry,
+}: HeroCarouselProps) {
+  const [api, setApi] = React.useState<CarouselApi>();
+  const [selectedIndex, setSelectedIndex] = React.useState(0);
+  const [isPaused, setIsPaused] = React.useState(false);
+
+  const activeSlides = React.useMemo(
+    () =>
+      slides
+        .filter((s) => s.isActive)
+        .slice()
+        .sort((a, b) => a.position - b.position),
+    [slides]
   );
 
   React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") move(-1);
-      if (event.key === "ArrowRight") move(1);
+    if (!api) return;
+    const onSelect = () => setSelectedIndex(api.selectedScrollSnap());
+    onSelect();
+    api.on("select", onSelect);
+    api.on("reInit", onSelect);
+    return () => {
+      api.off("select", onSelect);
+      api.off("reInit", onSelect);
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [move]);
+  }, [api]);
 
-  const activeProduct = slides[activeIndex];
-  const activeImage = activeProduct?.images?.[0]?.url;
+  React.useEffect(() => {
+    if (!api || activeSlides.length < 2 || isPaused) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (api.canScrollNext()) {
+        api.scrollNext();
+      } else {
+        api.scrollTo(0);
+      }
+    }, 6000);
+
+    return () => clearInterval(interval);
+  }, [api, activeSlides.length, isPaused]);
+
+  if (isLoading) {
+    return (
+      <section aria-label="Loading featured campaigns" className="border-b border-border bg-card">
+        <div className="mx-auto grid min-h-105 max-w-350 grid-cols-1 items-center gap-8 px-6 py-12 sm:px-10 lg:min-h-120 lg:grid-cols-2 lg:px-16">
+          <div className="space-y-4">
+            <Skeleton className="h-3 w-36" />
+            <Skeleton className="h-12 w-3/4" />
+            <Skeleton className="h-4 w-full max-w-md" />
+            <Skeleton className="h-11 w-36 rounded-md" />
+          </div>
+          <Skeleton className="h-70 w-full rounded-xl lg:h-95" />
+        </div>
+      </section>
+    );
+  }
+
+  if (isError) {
+    return (
+      <section
+        aria-label="Featured campaigns unavailable"
+        className="border-b border-border bg-card py-14"
+      >
+        <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 text-center">
+          <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">
+            Unable to load featured campaigns right now.
+          </p>
+          {onRetry ? (
+            <Button type="button" variant="outline" size="sm" onClick={onRetry} className="gap-1.5">
+              <RotateCcw className="h-3.5 w-3.5" />
+              Retry
+            </Button>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  if (activeSlides.length === 0) {
+    return null;
+  }
 
   return (
     <section
-      aria-label="Veyora festive campaign"
-      className="overflow-hidden border-b border-border/70 bg-[hsl(var(--background))]"
-      onTouchStart={(event) => {
-        touchStart.current = event.touches[0]?.clientX ?? null;
-      }}
-      onTouchEnd={(event) => {
-        if (touchStart.current === null) return;
-        const end = event.changedTouches[0]?.clientX ?? touchStart.current;
-        const distance = end - touchStart.current;
-        if (Math.abs(distance) > 45) move(distance > 0 ? -1 : 1);
-        touchStart.current = null;
-      }}
+      aria-label="Featured Campaigns"
+      className="relative overflow-hidden"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocusCapture={() => setIsPaused(true)}
+      onBlurCapture={() => setIsPaused(false)}
     >
-      <div className="mx-auto grid min-h-[430px] max-w-[1400px] grid-cols-1 lg:grid-cols-[46%_54%]">
-        <div className="relative z-10 flex items-center px-6 py-14 sm:px-10 lg:px-16 xl:px-20">
-          <div className="max-w-[520px]">
-            <p className="mb-5 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
-              The Festive Edit 2026
-            </p>
-            <h1 className="font-editorial text-[43px] font-medium leading-[0.98] tracking-[-0.035em] text-foreground sm:text-[58px] lg:text-[64px]">
-              Heritage Craft,
-              <br />
-              <span className="italic text-primary">Modern Elegance</span>
-            </h1>
-            <p className="mt-6 max-w-[470px] text-sm leading-6 text-muted-foreground sm:text-[15px]">
-              Handwoven silks, pure cottons and regal prints — Indian ethnic wear for every
-              celebration.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button asChild className="h-11 rounded-sm px-6 text-xs font-semibold">
-                <Link href="/shop" className="gap-2">
-                  Explore Collection
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              {activeProduct ? (
-                <Button
-                  asChild
-                  variant="ghost"
-                  className="h-11 rounded-sm px-4 text-xs font-semibold"
-                >
-                  <Link href={`/products/${activeProduct.slug}`} className="gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border">
-                      <Play className="h-3 w-3 fill-current" />
-                    </span>
-                    View Garment
-                  </Link>
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        <div className="relative min-h-[380px] overflow-hidden bg-muted lg:min-h-[430px]">
-          {activeProduct && activeImage ? (
-            <>
-              <OptimizedImage
-                src="/veyora-kurti-primary.jpg"
-                fallbackSrc="/veyora-kurti-primary.jpg"
-                alt={activeProduct.title}
-                fill
-                priority
-                className="object-cover object-center"
-                sizes="(max-width: 1024px) 100vw, 54vw"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/10 via-transparent to-transparent" />
-              <Link
-                href={`/products/${activeProduct.slug}`}
-                aria-label={`View ${activeProduct.title}`}
-                className="absolute bottom-5 right-5 flex h-11 items-center gap-2 rounded-full border border-white/30 bg-black/55 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors duration-150 hover:bg-black/75"
-              >
-                <span className="max-w-36 truncate">{activeProduct.title}</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </>
-          ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,hsl(var(--primary)/0.35),transparent_45%),linear-gradient(135deg,hsl(var(--muted)),hsl(var(--card)))]" />
-          )}
-
-          {slides.length > 1 ? (
-            <>
-              <button
-                type="button"
-                onClick={() => move(-1)}
-                aria-label="Previous campaign"
-                className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition-colors hover:bg-black/60"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => move(1)}
-                aria-label="Next campaign"
-                className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition-colors hover:bg-black/60"
-              >
-                <ArrowRight className="h-4 w-4" />
-              </button>
-              <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 gap-1.5">
-                {slides.map((slide, index) => (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    onClick={() => setActiveIndex(index)}
-                    aria-label={`Go to campaign ${index + 1}`}
-                    aria-current={index === activeIndex ? "true" : undefined}
-                    className={cn(
-                      "h-1.5 rounded-full bg-white/70 transition-all",
-                      index === activeIndex ? "w-5" : "w-1.5"
-                    )}
+      <Carousel setApi={setApi} opts={{ loop: true, align: "start" }} className="w-full">
+        <CarouselContent className="ml-0">
+          {activeSlides.map((slide, index) => (
+            <CarouselItem key={slide.id} className="pl-0">
+              <div className="relative min-h-105 w-full overflow-hidden sm:min-h-110 lg:min-h-125">
+                {/* Responsive Banner Image */}
+                <div className="pointer-events-none absolute inset-0">
+                  <OptimizedImage
+                    src={slide.desktopImage}
+                    alt={slide.altText}
+                    fill
+                    priority={index === 0}
+                    sizes="100vw"
+                    containerClassName={slide.mobileImage ? "hidden md:block" : "block"}
+                    className="object-cover object-center lg:object-[72%_20%]"
                   />
-                ))}
+                  {slide.mobileImage ? (
+                    <OptimizedImage
+                      src={slide.mobileImage}
+                      alt={slide.altText}
+                      fill
+                      priority={index === 0}
+                      sizes="100vw"
+                      containerClassName="block md:hidden"
+                      className="object-cover object-center"
+                    />
+                  ) : null}
+                </div>
+
+                {/* Theme-aware gradient overlay */}
+                {/* <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-background/85 via-background/45 to-transparent dark:from-background/75 dark:via-background/35 dark:to-transparent" /> */}
+
+                {/* Slide Content */}
+                <div className="relative z-10 mx-auto flex min-h-105 max-w-365 items-center justify-between px-6 py-12 sm:min-h-115 sm:px-10 lg:min-h-125 lg:px-16">
+                  <div className="max-w-135">
+                    {slide.subtitle ? (
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-black">
+                        {slide.subtitle}
+                      </p>
+                    ) : null}
+                    <h1 className="mt-3 font-heading text-3xl font-semibold leading-[1.08] tracking-tight text-black sm:text-5xl lg:text-[54px]">
+                      {slide.title}
+                    </h1>
+                    {slide.description ? (
+                      <p className="mt-4 max-w-110 text-sm leading-relaxed text-black/80 sm:text-[15px]">
+                        {slide.description}
+                      </p>
+                    ) : null}
+
+                    {slide.ctaLabel && slide.ctaUrl ? (
+                      <div className="mt-7">
+                        <Button
+                          asChild
+                          className="h-11 rounded-md bg-black px-6 text-xs font-semibold text-white hover:bg-black/90"
+                        >
+                          <Link href={slide.ctaUrl} className="inline-flex items-center gap-2">
+                            {slide.ctaLabel}
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
               </div>
-            </>
-          ) : null}
-        </div>
-      </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+
+        {activeSlides.length > 1 ? (
+          <>
+            {/* <CarouselPrevious className="left-3 h-9 w-9 border-border bg-background/85 text-foreground backdrop-blur-sm hover:bg-background sm:left-5" /> */}
+            {/* <CarouselNext className="right-3 h-9 w-9 border-border bg-background/85 text-foreground backdrop-blur-sm hover:bg-background sm:right-5" /> */}
+
+            <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5">
+              {activeSlides.map((slide, idx) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => api?.scrollTo(idx)}
+                  aria-label={`Go to slide ${idx + 1}: ${slide.title}`}
+                  aria-current={selectedIndex === idx ? "true" : undefined}
+                  className={cn(
+                    "h-1.5 rounded-full transition-all duration-300 cursor-pointer",
+                    selectedIndex === idx ? "w-6 bg-primary" : "w-1.5 bg-foreground/30"
+                  )}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
+      </Carousel>
     </section>
   );
 }

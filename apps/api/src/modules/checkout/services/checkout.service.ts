@@ -9,7 +9,7 @@ import { Inventory } from "../../inventory/models/inventory.model";
 import { StockMovement } from "../../inventory/models/stock-movement.model";
 import { couponService } from "../../coupon/services/coupon.service";
 import { notificationService } from "../../notification/services/notification.service";
-import { queueRegistry } from "../../../infrastructure/queues/queue-registry";
+import { emailService } from "../../email/email.service";
 import { eventPublisher } from "../../../infrastructure/events/event-publisher";
 import {
   AddressDto,
@@ -656,17 +656,13 @@ export class CheckoutService {
         });
       }
 
-      await queueRegistry.addEmailJob({
-        type: "order-confirmation",
-        recipient: order.customerEmail,
-        recipientName: order.customerName,
-        data: {
-          orderNumber: order.orderNumber,
-          total: order.total,
-          itemsCount: order.items.length,
-        },
-        idempotencyKey: `email:order-conf:${order._id.toString()}`,
-      });
+      await emailService.sendOrderConfirmation(
+        order._id.toString(),
+        order.orderNumber,
+        order.customerEmail,
+        order.total,
+        order.customerName
+      );
 
       eventPublisher.publishOrderUpdate(
         {
@@ -980,16 +976,12 @@ export class CheckoutService {
         });
       }
 
-      await queueRegistry.addEmailJob({
-        type: "order-cancellation",
-        recipient: order.customerEmail,
-        recipientName: order.customerName,
-        data: {
-          orderNumber: order.orderNumber,
-          reason: order.cancelReason,
-        },
-        idempotencyKey: `email:order-cancel:${order._id.toString()}`,
-      });
+      await emailService.sendOrderCancellation(
+        order._id.toString(),
+        order.orderNumber,
+        order.customerEmail,
+        order.customerName
+      );
 
       eventPublisher.publishOrderUpdate(
         {

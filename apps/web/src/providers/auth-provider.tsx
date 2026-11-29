@@ -38,8 +38,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUnauthenticated();
             return;
           }
-          // Network errors (statusCode === 0) or server outages (5xx)
-          if (err.statusCode === 0 || err.statusCode >= 500) {
+          // Network errors (statusCode === 0), rate-limit (429), or server outages (5xx)
+          if (err.statusCode === 0 || err.statusCode === 429 || err.statusCode >= 500) {
             setError(err.message || "Unable to connect to authentication service.");
             return;
           }

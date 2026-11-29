@@ -292,10 +292,10 @@ export function ProductsListClient() {
                       </TableCell>
                       <TableCell className="font-mono text-xs">{product.sku}</TableCell>
                       <TableCell className="font-medium">
-                        ${product.price.toFixed(2)}
+                        ₹{product.price.toFixed(2)}
                         {product.compareAtPrice && product.compareAtPrice > product.price && (
                           <span className="ml-1.5 text-xs text-muted-foreground line-through">
-                            ${product.compareAtPrice.toFixed(2)}
+                            ₹{product.compareAtPrice.toFixed(2)}
                           </span>
                         )}
                       </TableCell>

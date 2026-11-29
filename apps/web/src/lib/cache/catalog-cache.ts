@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { serverCatalog } from "@/lib/api/server-api-client";
-import type { Category, Collection, Product } from "@veyora/types";
+import { serverCatalog, serverStorefront } from "@/lib/api/server-api-client";
+import type { Category, Collection, Product, StorefrontHomepageData } from "@veyora/types";
 import type { ProductQueryInput } from "@veyora/validators";
 
 /**
@@ -19,7 +19,19 @@ export const CACHE_TAGS = {
   product: (slug: string) => `catalog:product-slug:${slug}`,
   productId: (id: string) => `catalog:product:${id}`,
   brands: "catalog:brands",
+  storefrontHomepage: "storefront:homepage",
 } as const;
+
+export async function getCachedStorefrontHomepage(): Promise<StorefrontHomepageData | null> {
+  "use cache";
+  cacheLife({ stale: 10, revalidate: 15, expire: 300 });
+  cacheTag(CACHE_TAGS.storefrontHomepage);
+  return serverStorefront.getHomepage();
+}
+
+export async function revalidateStorefrontCache() {
+  revalidateTag(CACHE_TAGS.storefrontHomepage, "max");
+}
 
 /**
  * Fetch all categories cached with the 'taxonomy' profile.

@@ -157,7 +157,7 @@ describe("Customer Storefront - Fashion E-Commerce", () => {
       renderWithQuery(<ProductCard product={mockProduct} categoryName="Kurtis & Kurti Sets" />);
 
       expect(screen.getByText(mockProduct.title)).toBeInTheDocument();
-      expect(screen.getByText(`$${mockProduct.price.toFixed(2)}`)).toBeInTheDocument();
+      expect(screen.getByText(`₹${mockProduct.price.toFixed(2)}`)).toBeInTheDocument();
       expect(screen.getByText("Kurtis & Kurti Sets")).toBeInTheDocument();
     });
 

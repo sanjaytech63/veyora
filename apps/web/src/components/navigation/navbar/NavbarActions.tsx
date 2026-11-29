@@ -115,12 +115,20 @@ export function NavbarActions({ onOpenSearch, className }: NavbarActionsProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="rounded-full ring-1 ring-border ml-1 h-8 w-8 p-0"
+              className="rounded-full ring-1 ring-border ml-1 h-8 w-8 p-0 overflow-hidden"
               aria-label="User account menu"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-primary">
-                {user.firstName ? user.firstName.charAt(0).toUpperCase() : "U"}
-              </div>
+              {user.avatar?.secureUrl ? (
+                <img
+                  src={user.avatar.secureUrl}
+                  alt={`${user.firstName} ${user.lastName}`.trim() || "User avatar"}
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-primary">
+                  {user.firstName ? user.firstName.charAt(0).toUpperCase() : "U"}
+                </div>
+              )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

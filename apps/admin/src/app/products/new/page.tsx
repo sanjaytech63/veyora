@@ -21,17 +21,10 @@ import { adminCatalogApi } from "@/lib/api/admin-catalog-api";
 import { Category, Brand } from "@veyora/types";
 import { CreateProductInput } from "@veyora/validators";
 import { notifyApiError, notifyApiSuccess, notifyWarning } from "@/lib/notifications";
-import {
-  ArrowLeft,
-  Plus,
-  Trash2,
-  Package,
-  Layers,
-  Image as ImageIcon,
-  DollarSign,
-  Tag,
-  Save,
-} from "lucide-react";
+import { ProductImagesCard } from "@/components/products/product-images-card";
+import { ProductDiscountCard } from "@/components/products/product-discount-card";
+import type { DiscountConfig } from "@veyora/types";
+import { ArrowLeft, Plus, Trash2, Package, Layers, DollarSign, Tag, Save } from "lucide-react";
 
 interface VariantFormState {
   size?: string;
@@ -62,6 +55,12 @@ export default function NewProductPage() {
   const [price, setPrice] = React.useState<number | "">("");
   const [compareAtPrice, setCompareAtPrice] = React.useState<number | "">("");
   const [costPrice, setCostPrice] = React.useState<number | "">("");
+  const [discount, setDiscount] = React.useState<DiscountConfig>({
+    isActive: false,
+    type: "percentage",
+    value: 0,
+    label: "",
+  });
   const [sku, setSku] = React.useState("");
   const [barcode, setBarcode] = React.useState("");
   const [stock, setStock] = React.useState<number>(10);
@@ -101,17 +100,6 @@ export default function NewProductPage() {
     }
     loadMeta();
   }, []);
-
-  const handleAddImage = () => {
-    setImages((prev) => [
-      ...prev,
-      { url: "", alt: "", isPrimary: prev.length === 0, order: prev.length },
-    ]);
-  };
-
-  const handleRemoveImage = (index: number) => {
-    setImages((prev) => prev.filter((_, i) => i !== index));
-  };
 
   const handleAddVariant = () => {
     setVariants((prev) => [
@@ -160,6 +148,7 @@ export default function NewProductPage() {
         price: Number(price),
         compareAtPrice: typeof compareAtPrice === "number" ? compareAtPrice : undefined,
         costPrice: typeof costPrice === "number" ? costPrice : undefined,
+        discount,
         sku: sku.trim().toUpperCase(),
         barcode: barcode.trim() || undefined,
         stock: Number(stock),
@@ -271,7 +260,7 @@ export default function NewProductPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Base Price ($) *</label>
+                <label className="text-sm font-medium">Base Price (₹) *</label>
                 <Input
                   type="number"
                   step="0.01"
@@ -286,7 +275,7 @@ export default function NewProductPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Compare At Price ($)</label>
+                <label className="text-sm font-medium">Compare At Price (₹)</label>
                 <Input
                   type="number"
                   step="0.01"
@@ -300,7 +289,7 @@ export default function NewProductPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Cost Price ($)</label>
+                <label className="text-sm font-medium">Cost Price (₹)</label>
                 <Input
                   type="number"
                   step="0.01"
@@ -365,6 +354,8 @@ export default function NewProductPage() {
             </CardContent>
           </Card>
         </div>
+
+        <ProductDiscountCard basePrice={price} discount={discount} onChange={setDiscount} />
 
         {/* Organization & Category */}
         <Card>
@@ -442,84 +433,7 @@ export default function NewProductPage() {
         </Card>
 
         {/* Product Images */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <ImageIcon className="h-4 w-4" />
-                Product Images
-              </CardTitle>
-              <CardDescription>Add image URLs for customer display</CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleAddImage}
-              className="flex items-center gap-1.5"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Image
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {images.map((img, index) => (
-              <div key={index} className="flex items-center gap-3">
-                <Input
-                  placeholder="https://images.example.com/product-photo.jpg"
-                  value={img.url}
-                  onChange={(e) =>
-                    setImages(
-                      images.map((item, idx) =>
-                        idx === index ? { ...item, url: e.target.value } : item
-                      )
-                    )
-                  }
-                  className="flex-1"
-                />
-                <Input
-                  placeholder="Alt text"
-                  value={img.alt}
-                  onChange={(e) =>
-                    setImages(
-                      images.map((item, idx) =>
-                        idx === index ? { ...item, alt: e.target.value } : item
-                      )
-                    )
-                  }
-                  className="w-48"
-                />
-                <Button
-                  type="button"
-                  variant={img.isPrimary ? "default" : "outline"}
-                  size="sm"
-                  className="h-9 text-xs shrink-0"
-                  onClick={() => {
-                    setImages(
-                      images.map((item, i) => ({
-                        ...item,
-                        isPrimary: i === index,
-                      }))
-                    );
-                  }}
-                >
-                  {img.isPrimary ? "Primary Cover" : "Set Cover"}
-                </Button>
-                {images.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveImage(index)}
-                    className="text-destructive h-8 w-8 p-0"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <ProductImagesCard images={images} onChange={setImages} />
 
         {/* Product Variants */}
         <Card>

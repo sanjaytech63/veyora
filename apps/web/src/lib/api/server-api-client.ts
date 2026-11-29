@@ -4,6 +4,10 @@ import {
   Category,
   Collection,
   Brand,
+  StorefrontHomepageData,
+  HeroSlide,
+  StorefrontCategory,
+  PromotionalBanner,
   ApiResponseSuccess,
   ApiResponseError,
 } from "@veyora/types";
@@ -356,6 +360,55 @@ export const serverCatalog = {
         forwardCookies: false,
       });
       return Array.isArray(brands) ? brands : [];
+    } catch {
+      return [];
+    }
+  },
+};
+
+export const serverStorefront = {
+  getHomepage: async (): Promise<StorefrontHomepageData | null> => {
+    try {
+      return await serverFetch<StorefrontHomepageData>("/storefront/homepage", {
+        requireAuth: false,
+        forwardCookies: false,
+      });
+    } catch {
+      return null;
+    }
+  },
+
+  getHeroSlides: async (): Promise<HeroSlide[]> => {
+    try {
+      const slides = await serverFetch<HeroSlide[]>("/storefront/hero-slides", {
+        requireAuth: false,
+        forwardCookies: false,
+      });
+      return Array.isArray(slides) ? slides : [];
+    } catch {
+      return [];
+    }
+  },
+
+  getCategories: async (): Promise<StorefrontCategory[]> => {
+    try {
+      const categories = await serverFetch<StorefrontCategory[]>("/storefront/categories", {
+        requireAuth: false,
+        forwardCookies: false,
+      });
+      return Array.isArray(categories) ? categories : [];
+    } catch {
+      return [];
+    }
+  },
+
+  getPromotionalBanners: async (): Promise<PromotionalBanner[]> => {
+    try {
+      const banners = await serverFetch<PromotionalBanner[]>("/storefront/promotional-banners", {
+        requireAuth: false,
+        forwardCookies: false,
+      });
+      return Array.isArray(banners) ? banners : [];
     } catch {
       return [];
     }

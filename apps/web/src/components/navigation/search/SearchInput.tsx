@@ -10,6 +10,7 @@ interface SearchInputProps {
   value: string;
   onChange: (value: string) => void;
   onClear: () => void;
+  onClose?: () => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   isLoading?: boolean;
   autoFocus?: boolean;
@@ -23,6 +24,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       value,
       onChange,
       onClear,
+      onClose,
       onKeyDown,
       isLoading = false,
       autoFocus = true,
@@ -31,53 +33,51 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     },
     ref
   ) => {
+    const hasValue = value.length > 0;
+
     return (
-      <div
-        className={cn(
-          "relative flex items-center px-4 py-3.5 border-b border-border/60 bg-background",
-          className
-        )}
-      >
-        <Search
-          className="h-4 w-4 text-muted-foreground shrink-0 mr-3 pointer-events-none"
-          aria-hidden="true"
-        />
-        <Input
-          ref={ref}
-          type="search"
-          role="searchbox"
-          aria-label="Search fashion and apparel catalog"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          autoFocus={autoFocus}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 px-0 text-sm md:text-base shadow-none bg-transparent placeholder:text-muted-foreground/70 h-8"
-        />
+      <div className={cn("border-b border-border/60 bg-background/95 p-3.5 sm:p-4", className)}>
+        <div className="relative flex items-center">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
 
-        <div className="flex items-center gap-1.5 shrink-0 ml-2">
-          {isLoading && (
-            <LoaderCircle
-              className="h-4 w-4 animate-spin text-muted-foreground"
-              aria-label="Loading search results"
-            />
-          )}
+          <Input
+            ref={ref}
+            type="search"
+            role="searchbox"
+            aria-label="Search fashion and apparel catalog"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={placeholder}
+            autoFocus={autoFocus}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            className="h-11 rounded-lg border shadow-none  bg-background pl-10 pr-12 text-sm transition-colors placeholder:text-muted-foreground/70 focus-visible:border-primary/60 focus-visible:ring-1 focus-visible:ring-primary/30 [&::-webkit-search-cancel-button]:hidden"
+          />
 
-          {value.length > 0 && (
+          <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+            {isLoading && (
+              <LoaderCircle
+                className="mr-1 h-4 w-4 animate-spin text-muted-foreground"
+                aria-label="Loading search results"
+              />
+            )}
+
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              onClick={onClear}
-              aria-label="Clear search input"
-              className="h-7 w-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
+              onClick={hasValue ? onClear : onClose}
+              aria-label={hasValue ? "Clear search input" : "Close search dialog"}
+              className="h-7 w-7 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </Button>
-          )}
+          </div>
         </div>
       </div>
     );

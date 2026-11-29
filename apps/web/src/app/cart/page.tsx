@@ -145,7 +145,7 @@ export default function CartPage() {
                       <>
                         Add{" "}
                         <strong className="text-foreground">
-                          ${amountToFreeShipping.toFixed(2)}
+                          ₹{amountToFreeShipping.toFixed(2)}
                         </strong>{" "}
                         more for free express shipping
                       </>
@@ -265,11 +265,11 @@ export default function CartPage() {
                       {/* Line Item Total */}
                       <div className="text-right tabular-nums">
                         <div className="text-sm font-bold text-foreground">
-                          ${(item.price * item.quantity).toFixed(2)}
+                          ₹{(item.price * item.quantity).toFixed(2)}
                         </div>
                         {item.quantity > 1 && (
                           <div className="text-[11px] text-muted-foreground">
-                            ${item.price.toFixed(2)} each
+                            ₹{item.price.toFixed(2)} each
                           </div>
                         )}
                       </div>
@@ -310,7 +310,7 @@ export default function CartPage() {
                   <div className="flex justify-between text-muted-foreground">
                     <span>Subtotal</span>
                     <span className="text-foreground font-semibold tabular-nums">
-                      ${subtotal.toFixed(2)}
+                      ₹{subtotal.toFixed(2)}
                     </span>
                   </div>
 
@@ -331,7 +331,7 @@ export default function CartPage() {
                           <X className="h-3 w-3" />
                         </button>
                       </span>
-                      <span className="tabular-nums">-${discountAmount.toFixed(2)}</span>
+                      <span className="tabular-nums">-₹{discountAmount.toFixed(2)}</span>
                     </div>
                   )}
 
@@ -343,21 +343,21 @@ export default function CartPage() {
                           Free Express
                         </span>
                       ) : (
-                        `$${shippingFee.toFixed(2)}`
+                        `₹${shippingFee.toFixed(2)}`
                       )}
                     </span>
                   </div>
 
                   <div className="flex justify-between text-muted-foreground">
                     <span>Estimated Tax (8%)</span>
-                    <span className="tabular-nums">${estimatedTax.toFixed(2)}</span>
+                    <span className="tabular-nums">₹{estimatedTax.toFixed(2)}</span>
                   </div>
 
                   <Separator />
 
                   <div className="flex items-baseline justify-between text-base font-bold text-foreground">
                     <span>Total</span>
-                    <span className="text-xl tabular-nums">${orderTotal.toFixed(2)}</span>
+                    <span className="text-xl tabular-nums">₹{orderTotal.toFixed(2)}</span>
                   </div>
                 </div>
 
