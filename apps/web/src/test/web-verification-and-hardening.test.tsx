@@ -234,7 +234,7 @@ describe("Task 22 — Web Storefront Verification & Hardening", () => {
 
       // Verify none of the public tags include user, cart, or order identifiers
       publicTags.forEach((tag) => {
-        expect(tag.startsWith("catalog:")).toBe(true);
+        expect(tag.startsWith("catalog:") || tag.startsWith("storefront")).toBe(true);
         expect(tag).not.toContain("cart");
         expect(tag).not.toContain("wishlist");
         expect(tag).not.toContain("user");

@@ -243,7 +243,7 @@ describe("Customer Storefront - Fashion E-Commerce", () => {
 
       expect(screen.getByRole("heading", { name: mockProduct.title })).toBeInTheDocument();
       expect(screen.getAllByText(mockProduct.description).length).toBeGreaterThan(0);
-      expect(screen.getAllByRole("button", { name: /add to cart/i }).length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("button", { name: /add to bag/i }).length).toBeGreaterThan(0);
     });
 
     it("allows incrementing and decrementing quantity", () => {
@@ -263,7 +263,7 @@ describe("Customer Storefront - Fashion E-Commerce", () => {
       renderWithQuery(<ProductDetailsClient initialProduct={mockProduct} />);
 
       expect(screen.getByRole("tab", { name: "Description" })).toBeInTheDocument();
-      expect(screen.getByRole("tab", { name: "Fabric & Material" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Care & Fit" })).toBeInTheDocument();
       expect(
         screen.getAllByText(
           new RegExp(mockProduct.variants![0]!.sku!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))

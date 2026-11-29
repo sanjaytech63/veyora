@@ -69,12 +69,12 @@ function renderWithClient(ui: React.ReactElement) {
 describe("Storefront Navigation & Navbar", () => {
   it("renders NavbarLogo with atelier branding", () => {
     render(<NavbarLogo />);
+    expect(screen.getByRole("link", { name: /veyora atelier home/i })).toBeInTheDocument();
     expect(screen.getByText(/veyora/i)).toBeInTheDocument();
-    expect(screen.getByText("Atelier")).toBeInTheDocument();
   });
 
   it("renders desktop navigation links", () => {
-    render(<NavbarLinks />);
+    renderWithClient(<NavbarLinks />);
     expect(screen.getByText("Home")).toBeInTheDocument();
     expect(screen.getByText("Shop")).toBeInTheDocument();
     expect(screen.getByText("New Arrivals")).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe("Search Experience & Dialog", () => {
   it("renders SearchTrigger with keyboard shortcut hint", () => {
     render(<SearchTrigger variant="pill" />);
     expect(screen.getByText("⌘K")).toBeInTheDocument();
-    expect(screen.getByText(/search kurtis, lehengas/i)).toBeInTheDocument();
+    expect(screen.getByText(/search products, categories/i)).toBeInTheDocument();
   });
 
   it("renders SearchPopularCategories with category tags", () => {

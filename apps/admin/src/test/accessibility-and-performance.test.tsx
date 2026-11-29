@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { AdminNav } from "@/components/layout/admin-nav";
-import { AdminSidebar } from "@/components/layout/admin-sidebar";
+import { AdminHeader } from "@/components/layout/admin-header";
 import { FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,11 @@ vi.mock("@/stores/admin-ui-store", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products",
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+  }),
 }));
 
 describe("Task 20 — Admin Accessibility & Performance Architecture", () => {
@@ -47,7 +52,7 @@ describe("Task 20 — Admin Accessibility & Performance Architecture", () => {
     });
 
     it("sidebar toggle button provides accessible action description", () => {
-      render(<AdminSidebar />);
+      render(<AdminHeader />);
 
       const toggleBtn = screen.getByRole("button", { name: /collapse sidebar/i });
       expect(toggleBtn).toBeInTheDocument();
