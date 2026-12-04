@@ -66,7 +66,7 @@ test.describe("E2E — Cart Management & Checkout Pipeline", () => {
 
     // Verify bag header or item exists
     await expect(page.getByText(/chanderi silk kurti/i).first()).toBeVisible();
-    await expect(page.getByText("$185.00").first()).toBeVisible();
+    await expect(page.getByText("₹185.00").first()).toBeVisible();
 
     // Verify proceed to checkout button is visible
     const checkoutLink = page.getByRole("link", { name: /proceed to checkout/i });

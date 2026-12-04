@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { navbarLinks } from "./navbar.config";
-import { useStorefrontCategories } from "@/lib/hooks/use-storefront";
+// import { useStorefrontCategories } from "@/lib/hooks/use-storefront";
 
 interface NavbarLinksProps {
   className?: string;
@@ -14,23 +14,23 @@ interface NavbarLinksProps {
 
 export function NavbarLinks({ className, onNavigate }: NavbarLinksProps) {
   const pathname = usePathname();
-  const { data: categories = [] } = useStorefrontCategories();
+  // const { data: categories = [] } = useStorefrontCategories();
 
-  const dynamicLinks = React.useMemo(() => {
-    const categoryLinks = categories
-      .filter((c) => c.status === "active" && !c.parentId)
-      .slice(0, 3)
-      .map((c) => ({
-        label: c.name,
-        href: `/category/${c.slug}`,
-      }));
+  // const dynamicLinks = React.useMemo(() => {
+  //   const categoryLinks = categories
+  //     .filter((c) => c.status === "active" && !c.parentId)
+  //     .slice(0, 3)
+  //     .map((c) => ({
+  //       label: c.name,
+  //       href: `/category/${c.slug}`,
+  //     }));
 
-    return [...navbarLinks, ...categoryLinks];
-  }, [categories]);
+  //   return [...navbarLinks, ...categoryLinks];
+  // }, [categories]);
 
   return (
     <div className={cn("flex items-center gap-0.5", className)}>
-      {dynamicLinks.map((link) => {
+      {navbarLinks?.map((link) => {
         const isActive =
           link.href === "/"
             ? pathname === "/"
