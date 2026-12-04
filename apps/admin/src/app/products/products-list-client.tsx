@@ -356,10 +356,10 @@ export function ProductsListClient() {
                             <SelectItem value="active" className="capitalize">
                               Active
                             </SelectItem>
-                            <SelectItem value="Draft" className="capitalize">
+                            <SelectItem value="draft" className="capitalize">
                               Draft
                             </SelectItem>
-                            <SelectItem value="Archived" className="capitalize">
+                            <SelectItem value="archived" className="capitalize">
                               Archived
                             </SelectItem>
                           </SelectContent>
