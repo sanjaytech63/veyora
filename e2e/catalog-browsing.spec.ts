@@ -88,7 +88,7 @@ test.describe("E2E — Product Catalog Browsing & Search Relevance", () => {
 
     // Product title should be rendered
     await expect(page.getByText("Chanderi Silk Kurti Set with Organza Dupatta")).toBeVisible();
-    await expect(page.getByText("$185.00")).toBeVisible();
+    await expect(page.getByText("₹185.00").first()).toBeVisible();
   });
 
   test("renders product details page with variant swatches and specifications", async ({
