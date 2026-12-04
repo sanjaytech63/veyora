@@ -51,7 +51,7 @@ export function CloneProductDialog({ product, open, onOpenChange }: CloneProduct
   React.useEffect(() => {
     if (product && open) {
       setTitle(`${product.title} (Copy)`);
-      setSku(`${product.sku}-COPY`);
+      setSku("");
       setStatus("draft");
       setIncludeVariants(true);
       setIncludeImages(true);
@@ -88,7 +88,7 @@ export function CloneProductDialog({ product, open, onOpenChange }: CloneProduct
       notifyWarning("Product title must be at least 2 characters.");
       return;
     }
-    if (trimmedSku.length < 2) {
+    if (trimmedSku.length > 0 && trimmedSku.length < 2) {
       notifyWarning("Product SKU must be at least 2 characters.");
       return;
     }
@@ -97,7 +97,7 @@ export function CloneProductDialog({ product, open, onOpenChange }: CloneProduct
       id: product.id,
       data: {
         title: trimmedTitle,
-        sku: trimmedSku,
+        ...(trimmedSku ? { sku: trimmedSku } : {}),
         status,
         includeVariants,
         includeImages,
@@ -135,15 +135,14 @@ export function CloneProductDialog({ product, open, onOpenChange }: CloneProduct
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="clone-sku">New Base SKU</Label>
+              <Label htmlFor="clone-sku">New Base SKU (Optional)</Label>
               <Input
                 id="clone-sku"
                 value={sku}
                 onChange={(e) => setSku(e.target.value.toUpperCase())}
-                placeholder="SKU-COPY"
+                placeholder={product ? `Auto (${product.sku}-COPY)` : "Auto-generated"}
                 className="font-mono uppercase"
                 disabled={cloneMutation.isPending}
-                required
               />
             </div>
 

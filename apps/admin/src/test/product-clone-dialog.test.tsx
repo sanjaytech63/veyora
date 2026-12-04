@@ -57,14 +57,13 @@ describe("Admin CloneProductDialog", () => {
     );
 
     expect(screen.getByDisplayValue("Chanderi Kurti (Copy)")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("KURTI-01-COPY")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Auto (KURTI-01-COPY)")).toHaveValue("");
 
     fireEvent.click(screen.getByRole("button", { name: /duplicate product/i }));
 
     await waitFor(() => {
       expect(adminCatalogApi.cloneProduct).toHaveBeenCalledWith("prod-1", {
         title: "Chanderi Kurti (Copy)",
-        sku: "KURTI-01-COPY",
         status: "draft",
         includeVariants: true,
         includeImages: true,
