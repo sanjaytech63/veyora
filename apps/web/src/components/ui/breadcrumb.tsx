@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 const Breadcrumb = React.forwardRef<
   HTMLElement,
@@ -15,7 +16,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, React.ComponentPropsWi
     <ol
       ref={ref}
       className={cn(
-        "flex flex-wrap items-center gap-1.5 break-words text-sm text-muted-foreground sm:gap-2.5",
+        "flex flex-wrap items-center gap-1.5 wrap-break-word text-sm text-muted-foreground sm:gap-2.5",
         className
       )}
       {...props}
@@ -38,7 +39,12 @@ const BreadcrumbLink = React.forwardRef<
   }
 >(({ className, ...props }, ref) => {
   return (
-    <a ref={ref} className={cn("transition-colors hover:text-foreground", className)} {...props} />
+    <Link
+      href={props.href || "#"}
+      ref={ref}
+      className={cn("transition-colors hover:text-foreground", className)}
+      {...props}
+    />
   );
 });
 BreadcrumbLink.displayName = "BreadcrumbLink";

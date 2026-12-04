@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/form";
 import { notifyApiError, notifyApiSuccess } from "@/lib/notifications";
 import { ApiClientError } from "@/lib/api/api-client";
-import { Shield, LoaderCircle, Eye, EyeOff } from "lucide-react";
+import { Shield, Loader, Eye, EyeOff } from "lucide-react";
 import { getSafeRedirectUrl } from "@veyora/utils";
 
 function AdminLoginForm() {
@@ -149,11 +149,11 @@ function AdminLoginForm() {
               <Button type="submit" className="w-full mt-2" disabled={isSubmitting}>
                 {isSubmitting ? (
                   <>
-                    <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                    Authenticating...
+                    <Loader strokeWidth={3} className="h-5 w-5 animate-spin" />
+                    Signing in...
                   </>
                 ) : (
-                  "Authenticate"
+                  "Sign In"
                 )}
               </Button>
             </form>

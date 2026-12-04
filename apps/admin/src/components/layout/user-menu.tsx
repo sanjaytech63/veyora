@@ -143,7 +143,7 @@ export function UserMenu({ variant = "header", collapsed = false }: UserMenuProp
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          className="gap-2 text-destructive focus:text-destructive cursor-pointer"
+          className="gap-2  focus:text-destructive cursor-pointer"
           onClick={handleLogout}
         >
           <LogOut className="h-4 w-4" />
