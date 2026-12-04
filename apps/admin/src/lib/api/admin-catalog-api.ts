@@ -3,6 +3,7 @@ import { Product, Category, Brand, CatalogStats, Collection } from "@veyora/type
 import {
   CreateProductInput,
   UpdateProductInput,
+  CloneProductInput,
   ProductQueryInput,
   CreateCategoryInput,
   UpdateCategoryInput,
@@ -25,6 +26,9 @@ export const adminCatalogApi = {
 
   updateProduct: (id: string, data: UpdateProductInput) =>
     apiClient.put<Product>(`/admin/products/${id}`, data),
+
+  cloneProduct: (id: string, data?: CloneProductInput) =>
+    apiClient.post<Product>(`/admin/products/${id}/clone`, data ?? {}),
 
   deleteProduct: (id: string) => apiClient.delete<{ message: string }>(`/admin/products/${id}`),
 

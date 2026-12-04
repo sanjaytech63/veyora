@@ -69,6 +69,8 @@ interface MockProductDoc {
   attributes: any[];
   seo: any;
   tags: string[];
+  averageRating?: number;
+  reviewCount?: number;
   createdAt: Date;
   updatedAt: Date;
   save: () => Promise<MockProductDoc>;
@@ -929,6 +931,97 @@ describe("Catalog Module Integration Tests", () => {
       expect(res.body.data.totalProducts).toBe(2);
       expect(res.body.data.activeProducts).toBe(1);
       expect(res.body.data.draftProducts).toBe(1);
+    });
+
+    it("should clone a product into a draft with unique slug/sku and reset operational fields", async () => {
+      const source = mockProducts[0]!;
+      source.barcode = "8901234567890";
+      source.averageRating = 4.8;
+      source.reviewCount = 42;
+      source.variants = [
+        {
+          size: "M",
+          color: "Crimson",
+          sku: "IPHONE-15-PRO-M",
+          price: 999,
+          stock: 15,
+        } as any,
+      ];
+
+      const res = await request(app)
+        .post(`/api/v1/admin/products/${source._id.toString()}/clone`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({});
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.code).toBe("PRODUCT_CLONED");
+      expect(res.body.data.title).toBe(`${source.title} (Copy)`);
+      expect(res.body.data.slug).toBe(`${source.slug}-copy`);
+      expect(res.body.data.sku).toBe(`${source.sku}-COPY`);
+      expect(res.body.data.status).toBe("draft");
+      expect(res.body.data.stock).toBe(0);
+      expect(res.body.data.barcode).toBe("");
+      expect(res.body.data.averageRating).toBe(0);
+      expect(res.body.data.reviewCount).toBe(0);
+      expect(res.body.data.variants).toHaveLength(1);
+      expect(res.body.data.variants[0].sku).toBe("IPHONE-15-PRO-M-COPY");
+      expect(res.body.data.variants[0].stock).toBe(0);
+
+      // Second sequential clone should auto-deduplicate slug and sku
+      const res2 = await request(app)
+        .post(`/api/v1/admin/products/${source._id.toString()}/clone`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({});
+
+      expect(res2.status).toBe(201);
+      expect(res2.body.data.slug).toBe(`${source.slug}-copy-1`);
+      expect(res2.body.data.sku).toBe(`${source.sku}-COPY-2`);
+    });
+
+    it("should respect clone options (copyStock, includeVariants=false, explicit SKU conflict, RBAC, 404)", async () => {
+      const source = mockProducts[0]!;
+      source.stock = 25;
+
+      const customRes = await request(app)
+        .post(`/api/v1/admin/products/${source._id.toString()}/clone`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          title: "Custom Cloned Product",
+          sku: "CUSTOM-CLONE-01",
+          includeVariants: false,
+          includeImages: false,
+          copyStock: true,
+        });
+
+      expect(customRes.status).toBe(201);
+      expect(customRes.body.data.title).toBe("Custom Cloned Product");
+      expect(customRes.body.data.sku).toBe("CUSTOM-CLONE-01");
+      expect(customRes.body.data.variants).toHaveLength(0);
+      expect(customRes.body.data.images).toHaveLength(0);
+      expect(customRes.body.data.stock).toBe(25);
+
+      const conflictRes = await request(app)
+        .post(`/api/v1/admin/products/${source._id.toString()}/clone`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ sku: "IPHONE-15-PRO" });
+
+      expect(conflictRes.status).toBe(409);
+      expect(conflictRes.body.code).toBe("SKU_CONFLICT");
+
+      const forbiddenRes = await request(app)
+        .post(`/api/v1/admin/products/${source._id.toString()}/clone`)
+        .set("Authorization", `Bearer ${customerToken}`)
+        .send({});
+
+      expect(forbiddenRes.status).toBe(403);
+
+      const missingRes = await request(app)
+        .post(`/api/v1/admin/products/${new mongoose.Types.ObjectId().toString()}/clone`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({});
+
+      expect(missingRes.status).toBe(404);
     });
   });
 });

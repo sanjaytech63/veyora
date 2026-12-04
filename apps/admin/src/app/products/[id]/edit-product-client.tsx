@@ -24,9 +24,11 @@ import { UpdateProductInput } from "@veyora/validators";
 import { notifyApiError, notifyApiSuccess, notifyWarning } from "@/lib/notifications";
 import { ProductImagesCard } from "@/components/products/product-images-card";
 import { ProductDiscountCard } from "@/components/products/product-discount-card";
+import { CloneProductDialog } from "@/components/products/clone-product-dialog";
 import type { DiscountConfig } from "@veyora/types";
 import {
   ArrowLeft,
+  Copy,
   Plus,
   Trash2,
   Package,
@@ -64,6 +66,7 @@ export function EditProductClient({ productId }: EditProductClientProps) {
   const [loading, setLoading] = React.useState(true);
   const [fetchError, setFetchError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [cloneOpen, setCloneOpen] = React.useState(false);
   const [product, setProduct] = React.useState<Product | null>(null);
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [brands, setBrands] = React.useState<Brand[]>([]);
@@ -315,6 +318,16 @@ export function EditProductClient({ productId }: EditProductClientProps) {
               Back
             </Link>
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setCloneOpen(true)}
+            className="flex items-center gap-1.5"
+          >
+            <Copy className="h-4 w-4" />
+            Duplicate
+          </Button>
           <Badge
             variant={status === "active" ? "default" : status === "draft" ? "secondary" : "outline"}
           >
@@ -323,6 +336,7 @@ export function EditProductClient({ productId }: EditProductClientProps) {
         </div>
       }
     >
+      <CloneProductDialog product={product} open={cloneOpen} onOpenChange={setCloneOpen} />
       <form onSubmit={handleSubmit} className="space-y-6 max-w-5xl">
         {/* General Info */}
         <Card>

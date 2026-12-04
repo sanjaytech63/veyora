@@ -8,6 +8,7 @@ import { requireAuth, requireRole, requirePermission } from "../../middleware/au
 import {
   createProductSchema,
   updateProductSchema,
+  cloneProductSchema,
   productQuerySchema,
   createCategorySchema,
   updateCategorySchema,
@@ -147,6 +148,15 @@ router.post(
   requirePermission("products:write"),
   validate({ body: createProductSchema }),
   productController.createProduct.bind(productController)
+);
+
+router.post(
+  "/admin/products/:id/clone",
+  requireAuth,
+  requireRole("admin", "superadmin"),
+  requirePermission("products:write"),
+  validate({ body: cloneProductSchema }),
+  productController.cloneProduct.bind(productController)
 );
 
 router.put(

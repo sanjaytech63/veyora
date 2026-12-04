@@ -33,6 +33,7 @@ import {
   Plus,
   Search,
   Edit,
+  Copy,
   Trash2,
   RefreshCw,
   Boxes,
@@ -40,6 +41,8 @@ import {
   FileEdit,
   AlertCircle,
 } from "lucide-react";
+import { CloneProductDialog } from "@/components/products/clone-product-dialog";
+import { Product } from "@veyora/types";
 
 export function ProductsListClient() {
   const router = useRouter();
@@ -47,6 +50,7 @@ export function ProductsListClient() {
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  const [cloneTarget, setCloneTarget] = React.useState<Product | null>(null);
 
   const { data: products = [], isLoading: loadingProducts } = useQuery({
     queryKey: adminCatalogKeys.products({ limit: 50 }),
@@ -340,8 +344,19 @@ export function ProductsListClient() {
                             className="h-8 w-8 p-0"
                             onClick={() => router.push(`/products/${product.id}`)}
                             title="Edit product"
+                            aria-label={`Edit ${product.title}`}
                           >
                             <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() => setCloneTarget(product)}
+                            title="Duplicate product"
+                            aria-label={`Duplicate ${product.title}`}
+                          >
+                            <Copy className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -362,6 +377,14 @@ export function ProductsListClient() {
           </Table>
         </CardContent>
       </Card>
+
+      <CloneProductDialog
+        product={cloneTarget}
+        open={Boolean(cloneTarget)}
+        onOpenChange={(open) => {
+          if (!open) setCloneTarget(null);
+        }}
+      />
     </PageContainer>
   );
 }
