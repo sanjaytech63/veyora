@@ -13,7 +13,7 @@ export default function RootLoading() {
         className="space-y-8 flex flex-col items-center justify-center text-center"
       >
         <div className="relative flex h-10 w-10 items-center justify-center">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t" />
         </div>
         <div className="space-y-1">
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
