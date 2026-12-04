@@ -1,7 +1,12 @@
 import { Product, IProduct } from "../models/product.model";
 import { Category } from "../models/category.model";
 import { Brand } from "../models/brand.model";
-import { CreateProductInput, UpdateProductInput, ProductQueryInput } from "@veyora/validators";
+import {
+  CreateProductInput,
+  UpdateProductInput,
+  CloneProductInput,
+  ProductQueryInput,
+} from "@veyora/validators";
 import {
   Product as ProductType,
   Category as CategoryType,
@@ -656,6 +661,197 @@ export class ProductService {
       totalCategories,
       totalBrands,
     };
+  }
+
+  private async generateUniqueSku(baseSku: string): Promise<string> {
+    const normalizedBase = baseSku.toUpperCase().trim() || `SKU-${Date.now()}`;
+    let candidate = normalizedBase;
+    let count = 2;
+
+    while (true) {
+      const existing = await Product.findOne({ sku: candidate });
+      if (!existing) {
+        return candidate;
+      }
+      candidate = `${normalizedBase}-${count}`;
+      count++;
+    }
+  }
+
+  async cloneProduct(sourceId: string, input: CloneProductInput): Promise<ProductType> {
+    if (!mongoose.Types.ObjectId.isValid(sourceId)) {
+      throw new NotFoundError("Product not found.", undefined, "PRODUCT_NOT_FOUND");
+    }
+
+    const source = await Product.findById(sourceId);
+    if (!source) {
+      throw new NotFoundError("Product not found.", undefined, "PRODUCT_NOT_FOUND");
+    }
+
+    const [categoryDoc, brandDoc] = await Promise.all([
+      Category.findById(source.categoryId) as Promise<PopulatedCategory | null>,
+      source.brandId
+        ? (Brand.findById(source.brandId) as Promise<PopulatedBrand | null>)
+        : Promise.resolve(null),
+    ]);
+
+    const title = input.title?.trim() || `${source.title} (Copy)`;
+    const explicitSlug = input.slug?.trim().toLowerCase();
+    const explicitSku = input.sku?.trim().toUpperCase();
+
+    if (explicitSlug) {
+      const existingSlug = await Product.findOne({ slug: explicitSlug });
+      if (existingSlug) {
+        throw new ConflictError(
+          `Product with slug "${explicitSlug}" already exists.`,
+          undefined,
+          "SLUG_CONFLICT"
+        );
+      }
+    }
+
+    if (explicitSku) {
+      await this.ensureSkuUnique(explicitSku);
+    }
+
+    const includeVariants = input.includeVariants ?? true;
+    const includeImages = input.includeImages ?? true;
+    const includeDiscount = input.includeDiscount ?? false;
+    const copyStock = input.copyStock ?? false;
+    const status = input.status ?? "draft";
+
+    const images =
+      includeImages && Array.isArray(source.images)
+        ? source.images.map((img, index) => ({
+            url: img.url,
+            alt: img.alt || title,
+            isPrimary: Boolean(img.isPrimary),
+            order: typeof img.order === "number" ? img.order : index,
+          }))
+        : [];
+
+    const discount =
+      includeDiscount && source.discount
+        ? {
+            isActive: Boolean(source.discount.isActive),
+            type: source.discount.type || "percentage",
+            value: source.discount.value || 0,
+            label: source.discount.label || "",
+            startDate: source.discount.startDate ?? null,
+            endDate: source.discount.endDate ?? null,
+          }
+        : {
+            isActive: false,
+            type: "percentage" as const,
+            value: 0,
+            label: "",
+            startDate: null,
+            endDate: null,
+          };
+
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const slug = explicitSlug || (await this.generateUniqueSlug(`${source.slug}-copy`));
+      const sku = explicitSku || (await this.generateUniqueSku(`${source.sku}-COPY`));
+
+      const usedSkus = new Set<string>([sku]);
+      const variants =
+        includeVariants && Array.isArray(source.variants)
+          ? source.variants.map((v, index) => {
+              const baseVarSku = `${v.sku}-COPY`.toUpperCase().trim();
+              let candidateVarSku = baseVarSku;
+              let suffix = 2;
+              while (usedSkus.has(candidateVarSku)) {
+                candidateVarSku = `${baseVarSku}-${suffix}`;
+                suffix++;
+              }
+              if (candidateVarSku === sku) {
+                candidateVarSku = `${sku}-V${index + 1}`;
+              }
+              usedSkus.add(candidateVarSku);
+
+              return {
+                size: v.size,
+                color: v.color,
+                sku: candidateVarSku,
+                price: v.price,
+                stock: copyStock ? (v.stock ?? 0) : 0,
+                image: v.image,
+              };
+            })
+          : [];
+
+      const stock =
+        variants.length > 0
+          ? variants.reduce((sum, v) => sum + (v.stock ?? 0), 0)
+          : copyStock
+            ? (source.stock ?? 0)
+            : 0;
+
+      try {
+        const cloned = await Product.create({
+          title,
+          slug,
+          description: source.description,
+          price: source.price,
+          compareAtPrice: source.compareAtPrice,
+          costPrice: source.costPrice,
+          discount,
+          sku,
+          barcode: "",
+          stock,
+          trackQuantity: source.trackQuantity ?? true,
+          status,
+          categoryId: source.categoryId,
+          brandId: source.brandId ?? null,
+          images,
+          variants,
+          attributes: (source.attributes || []).map((a) => ({
+            name: a.name,
+            value: a.value,
+          })),
+          seo: source.seo
+            ? {
+                metaTitle: input.title ? title : source.seo.metaTitle || "",
+                metaDescription: source.seo.metaDescription || "",
+                keywords: [...(source.seo.keywords || [])],
+              }
+            : {},
+          tags: [...(source.tags || [])],
+          averageRating: 0,
+          reviewCount: 0,
+        });
+
+        if (cloned.status === "active") {
+          await catalogCacheService.invalidateCatalogCache();
+        }
+
+        return this.toProductDto(cloned, categoryDoc ?? undefined, brandDoc ?? undefined);
+      } catch (err: unknown) {
+        const isDuplicateKey =
+          typeof err === "object" &&
+          err !== null &&
+          "code" in err &&
+          (err as { code?: number }).code === 11000;
+
+        if (!isDuplicateKey) {
+          throw err;
+        }
+        if (explicitSlug || explicitSku || attempt === maxAttempts) {
+          throw new ConflictError(
+            "A product with the generated slug or SKU already exists.",
+            undefined,
+            "DUPLICATE_PRODUCT_IDENTIFIER"
+          );
+        }
+      }
+    }
+
+    throw new ConflictError(
+      "Unable to generate unique identifiers for cloned product.",
+      undefined,
+      "DUPLICATE_PRODUCT_IDENTIFIER"
+    );
   }
 }
 

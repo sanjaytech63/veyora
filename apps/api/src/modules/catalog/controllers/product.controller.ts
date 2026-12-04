@@ -74,6 +74,21 @@ export class ProductController {
     }
   }
 
+  async cloneProduct(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const product = await productService.cloneProduct(req.params["id"]!, req.body);
+
+      sendSuccess(res, {
+        statusCode: 201,
+        code: "PRODUCT_CLONED",
+        message: "Product duplicated successfully.",
+        data: product,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async updateProduct(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const product = await productService.updateProduct(req.params["id"]!, req.body);
