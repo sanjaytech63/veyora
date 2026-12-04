@@ -85,7 +85,7 @@ export function NotificationDetailClient({ notificationId }: NotificationDetailC
                 Notifications
               </Link>
               <span>/</span>
-              <span className="text-foreground font-medium truncate max-w-[200px]">
+              <span className="text-foreground font-medium truncate max-w-50">
                 {notification?.title || "Detail"}
               </span>
             </div>

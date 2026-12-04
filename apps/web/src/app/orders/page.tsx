@@ -295,7 +295,7 @@ export default function CustomerOrdersPage() {
                                 </div>
                               )}
                             </div>
-                            <div className="text-xs space-y-0.5 max-w-[140px]">
+                            <div className="text-xs space-y-0.5 max-w-35">
                               <p className="font-semibold text-foreground line-clamp-1">
                                 {item.title}
                               </p>

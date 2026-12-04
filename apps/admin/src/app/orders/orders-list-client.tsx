@@ -383,7 +383,7 @@ export function OrdersListClient() {
                         <span className="font-semibold text-foreground">
                           {order.items.reduce((acc, i) => acc + i.quantity, 0)} items
                         </span>
-                        <div className="text-[10px] text-muted-foreground line-clamp-1 max-w-[180px]">
+                        <div className="text-[10px] text-muted-foreground line-clamp-1 max-w-45">
                           {order.items.map((i) => i.title).join(", ")}
                         </div>
                       </TableCell>

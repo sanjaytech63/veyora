@@ -1023,5 +1023,28 @@ describe("Catalog Module Integration Tests", () => {
 
       expect(missingRes.status).toBe(404);
     });
+
+    it("should allow authenticated admins to list and fetch draft products while hiding them from public", async () => {
+      const draftProduct = mockProducts.find((p) => p.status === "draft")!;
+
+      const adminListRes = await request(app)
+        .get("/api/v1/products")
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(adminListRes.status).toBe(200);
+      expect(adminListRes.body.data.some((p: any) => p.status === "draft")).toBe(true);
+
+      const adminGetRes = await request(app)
+        .get(`/api/v1/products/${draftProduct._id.toString()}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(adminGetRes.status).toBe(200);
+      expect(adminGetRes.body.data.status).toBe("draft");
+
+      const publicGetRes = await request(app).get(
+        `/api/v1/products/${draftProduct._id.toString()}`
+      );
+      expect(publicGetRes.status).toBe(404);
+    });
   });
 });

@@ -19,7 +19,7 @@ interface CustomerGrowthChartProps {
 export function CustomerGrowthChart({ data, isLoading }: CustomerGrowthChartProps) {
   if (isLoading) {
     return (
-      <div className="flex h-[280px] w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
+      <div className="flex h-70 w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
         <span className="text-xs text-muted-foreground">
           Mapping clientele growth trajectory...
         </span>
@@ -29,7 +29,7 @@ export function CustomerGrowthChart({ data, isLoading }: CustomerGrowthChartProp
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-[280px] w-full items-center justify-center rounded-2xl border border-dashed border-border/80">
+      <div className="flex h-70 w-full items-center justify-center rounded-2xl border border-dashed border-border/80">
         <span className="text-xs text-muted-foreground">
           No customer acquisitions recorded in this interval.
         </span>
@@ -38,7 +38,7 @@ export function CustomerGrowthChart({ data, isLoading }: CustomerGrowthChartProp
   }
 
   return (
-    <div className="h-[280px] w-full">
+    <div className="h-70 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
           <defs>

@@ -4,7 +4,7 @@ import { categoryController } from "./controllers/category.controller";
 import { brandController } from "./controllers/brand.controller";
 import { collectionController } from "./controllers/collection.controller";
 import { validate } from "../../middleware/validate-request";
-import { requireAuth, requireRole, requirePermission } from "../../middleware/auth";
+import { requireAuth, optionalAuth, requireRole, requirePermission } from "../../middleware/auth";
 import {
   createProductSchema,
   updateProductSchema,
@@ -40,11 +40,16 @@ router.get("/collections/:idOrSlug", collectionController.getCollection.bind(col
 // Products
 router.get(
   "/products",
+  optionalAuth,
   validate({ query: productQuerySchema }),
   productController.listProducts.bind(productController)
 );
 router.get("/products/facets", productController.getFacets.bind(productController));
-router.get("/products/:idOrSlug", productController.getProduct.bind(productController));
+router.get(
+  "/products/:idOrSlug",
+  optionalAuth,
+  productController.getProduct.bind(productController)
+);
 
 // ==========================================
 // Protected Administration Catalog Routes

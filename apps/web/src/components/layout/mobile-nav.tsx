@@ -26,7 +26,7 @@ export function MobileNav() {
 
   return (
     <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-      <SheetContent side="left" className="p-4 w-[300px] sm:w-[350px] overflow-y-auto">
+      <SheetContent side="left" className="p-4 w-75 sm:w-[350px] overflow-y-auto">
         <SheetHeader className="flex flex-row items-center justify-between border-b pb-4">
           <SheetTitle className="flex items-center gap-2 text-base font-bold">
             <ShoppingBag className="h-5 w-5 text-primary" />

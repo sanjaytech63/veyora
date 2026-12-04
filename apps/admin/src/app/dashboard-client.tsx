@@ -41,7 +41,7 @@ const RevenueChart = dynamic(
   () => import("@/components/dashboard/revenue-chart").then((m) => m.RevenueChart),
   {
     loading: () => (
-      <div className="flex h-[320px] w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
+      <div className="flex h-80 w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
         <span className="text-xs text-muted-foreground">Loading revenue timeline...</span>
       </div>
     ),
@@ -53,7 +53,7 @@ const OrderStatusChart = dynamic(
   () => import("@/components/dashboard/order-status-chart").then((m) => m.OrderStatusChart),
   {
     loading: () => (
-      <div className="flex h-[280px] w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
+      <div className="flex h-70 w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
         <span className="text-xs text-muted-foreground">Loading order status analytics...</span>
       </div>
     ),
@@ -65,7 +65,7 @@ const TopProductsChart = dynamic(
   () => import("@/components/dashboard/top-products-chart").then((m) => m.TopProductsChart),
   {
     loading: () => (
-      <div className="flex h-[300px] w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
+      <div className="flex h-75 w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
         <span className="text-xs text-muted-foreground">Loading top product sales...</span>
       </div>
     ),
@@ -77,7 +77,7 @@ const CustomerGrowthChart = dynamic(
   () => import("@/components/dashboard/customer-growth-chart").then((m) => m.CustomerGrowthChart),
   {
     loading: () => (
-      <div className="flex h-[260px] w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
+      <div className="flex h-65 w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
         <span className="text-xs text-muted-foreground">Loading customer growth telemetry...</span>
       </div>
     ),
@@ -458,7 +458,7 @@ export function DashboardClient() {
                     <TableBody>
                       {(products?.topSelling || []).map((p) => (
                         <TableRow key={p.productId} className="border-border/60">
-                          <TableCell className="text-xs font-medium max-w-[180px] truncate">
+                          <TableCell className="text-xs font-medium max-w-45 truncate">
                             {p.title}
                             <div className="text-[10px] text-muted-foreground font-mono">
                               {p.sku}
@@ -636,7 +636,7 @@ export function DashboardClient() {
                           {order.customerEmail}
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
+                      <TableCell className="text-xs text-muted-foreground max-w-50 truncate">
                         {order.itemsSummary}
                       </TableCell>
                       <TableCell className="text-xs font-extrabold text-right text-foreground">

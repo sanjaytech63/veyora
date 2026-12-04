@@ -244,7 +244,7 @@ export default function BrandsPage() {
                             className="inline-flex items-center gap-1 text-primary hover:underline"
                           >
                             <Globe className="h-3.5 w-3.5" />
-                            <span className="truncate max-w-[200px]">{b.website}</span>
+                            <span className="truncate max-w-50">{b.website}</span>
                             <ExternalLink className="h-3 w-3" />
                           </a>
                         ) : (

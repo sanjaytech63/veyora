@@ -328,11 +328,11 @@ export default function AdminReviewsPage() {
         <Table>
           <TableHeader>
             <TableRow className="text-xs bg-muted/30">
-              <TableHead className="w-[200px]">Garment</TableHead>
-              <TableHead className="w-[180px]">Patron</TableHead>
+              <TableHead className="w-50">Garment</TableHead>
+              <TableHead className="w-45">Patron</TableHead>
               <TableHead className="w-[110px]">Rating</TableHead>
-              <TableHead className="min-w-[280px]">Review Feedback</TableHead>
-              <TableHead className="w-[120px]">Date</TableHead>
+              <TableHead className="min-w-70">Review Feedback</TableHead>
+              <TableHead className="w-30">Date</TableHead>
               <TableHead className="w-[110px]">Status</TableHead>
               <TableHead className="text-right w-[150px]">Moderation</TableHead>
             </TableRow>

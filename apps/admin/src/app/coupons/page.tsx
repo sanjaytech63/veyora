@@ -389,7 +389,7 @@ export default function AdminCouponsPage() {
           </div>
           <div className="flex items-center gap-2">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[140px] h-9">
+              <SelectTrigger className="w-35 h-9">
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
@@ -407,7 +407,7 @@ export default function AdminCouponsPage() {
           <Table>
             <TableHeader className="bg-muted/30">
               <TableRow>
-                <TableHead className="w-[180px]">Code</TableHead>
+                <TableHead className="w-45">Code</TableHead>
                 <TableHead>Type & Benefit</TableHead>
                 <TableHead>Conditions</TableHead>
                 <TableHead>Usage / Limit</TableHead>
@@ -444,7 +444,7 @@ export default function AdminCouponsPage() {
                             {coupon.code}
                           </span>
                           {coupon.description && (
-                            <span className="text-xs text-muted-foreground truncate max-w-[160px]">
+                            <span className="text-xs text-muted-foreground truncate max-w-40">
                               {coupon.description}
                             </span>
                           )}

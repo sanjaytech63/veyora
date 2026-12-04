@@ -247,7 +247,7 @@ export function InventoryListClient() {
             </div>
             <div className="flex items-center gap-2">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-45">
                   <SelectValue placeholder="Inventory Status" />
                 </SelectTrigger>
                 <SelectContent>

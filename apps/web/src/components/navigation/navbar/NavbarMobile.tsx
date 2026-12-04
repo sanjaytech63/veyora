@@ -97,7 +97,7 @@ export function NavbarMobile({ onOpenSearch, className }: NavbarMobileProps) {
           size="icon"
           onClick={() => setMobileNavOpen(true)}
           aria-label="Open mobile navigation drawer"
-          className="h-10 w-10 min-h-[44px] min-w-[44px] rounded-full text-foreground hover:bg-accent"
+          className="h-10 w-10 min-h-11 min-w-11 rounded-full text-foreground hover:bg-accent"
         >
           <Menu className="h-5 w-5" />
         </Button>
@@ -113,7 +113,7 @@ export function NavbarMobile({ onOpenSearch, className }: NavbarMobileProps) {
             size="icon"
             onClick={onOpenSearch}
             aria-label="Search catalog"
-            className="h-10 w-10 min-h-[44px] min-w-[44px] rounded-full text-foreground hover:bg-accent"
+            className="h-10 w-10 min-h-11 min-w-11 rounded-full text-foreground hover:bg-accent"
           >
             <Search className="h-5 w-5" />
           </Button>
@@ -124,7 +124,7 @@ export function NavbarMobile({ onOpenSearch, className }: NavbarMobileProps) {
             size="icon"
             onClick={() => setCartDrawerOpen(true)}
             aria-label={`Shopping Cart (${mounted ? cartCount : 0} items)`}
-            className="relative h-10 w-10 min-h-[44px] min-w-[44px] rounded-full text-foreground hover:bg-accent"
+            className="relative h-10 w-10 min-h-11 min-w-11 rounded-full text-foreground hover:bg-accent"
           >
             <ShoppingCart className="h-5 w-5" />
             {mounted && cartCount > 0 && (
@@ -138,10 +138,7 @@ export function NavbarMobile({ onOpenSearch, className }: NavbarMobileProps) {
 
       {/* Mobile Drawer Sheet */}
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent
-          side="left"
-          className="p-0 w-[300px] sm:w-[350px] flex flex-col justify-between"
-        >
+        <SheetContent side="left" className="p-0 w-75 sm:w-[350px] flex flex-col justify-between">
           <SheetHeader className="p-4 border-b border-border/60 flex flex-row items-center justify-between text-left">
             <SheetTitle asChild>
               <div>
@@ -159,7 +156,7 @@ export function NavbarMobile({ onOpenSearch, className }: NavbarMobileProps) {
                 setMobileNavOpen(false);
                 onOpenSearch();
               }}
-              className="flex w-full items-center justify-between rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground hover:bg-accent hover:border-primary/40 transition-colors min-h-[44px]"
+              className="flex w-full items-center justify-between rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground hover:bg-accent hover:border-primary/40 transition-colors min-h-11"
             >
               <span className="flex items-center gap-2.5">
                 <Search className="h-4 w-4" />
@@ -188,7 +185,7 @@ export function NavbarMobile({ onOpenSearch, className }: NavbarMobileProps) {
                       href={link.href}
                       onClick={() => setMobileNavOpen(false)}
                       className={cn(
-                        "flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150 min-h-[44px]",
+                        "flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150 min-h-11",
                         isActive
                           ? "bg-primary/10 text-foreground"
                           : "text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -217,7 +214,7 @@ export function NavbarMobile({ onOpenSearch, className }: NavbarMobileProps) {
                   type="button"
                   onClick={() => setCategoriesOpen((open) => !open)}
                   aria-expanded={categoriesOpen}
-                  className="flex min-h-[44px] w-full items-center justify-between rounded-md px-3 text-xs font-semibold uppercase tracking-[0.12em] text-foreground hover:bg-accent transition-colors"
+                  className="flex min-h-11 w-full items-center justify-between rounded-md px-3 text-xs font-semibold uppercase tracking-[0.12em] text-foreground hover:bg-accent transition-colors"
                 >
                   <span>Shop Categories</span>
                   <ChevronDown
@@ -234,7 +231,7 @@ export function NavbarMobile({ onOpenSearch, className }: NavbarMobileProps) {
                       href={`/category/${cat.slug}`}
                       onClick={() => setMobileNavOpen(false)}
                       className={cn(
-                        "flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors min-h-[44px]",
+                        "flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors min-h-11",
                         pathname === `/category/${cat.slug}` ||
                           pathname.startsWith(`/category/${cat.slug}/`)
                           ? "bg-primary/10 text-foreground"

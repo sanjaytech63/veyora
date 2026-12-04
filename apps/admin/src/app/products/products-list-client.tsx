@@ -84,6 +84,18 @@ export function ProductsListClient() {
     },
   });
 
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "draft" | "active" | "archived" }) =>
+      adminCatalogApi.updateProduct(id, { status }),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: adminCatalogKeys.all });
+      notifyApiSuccess(updated);
+    },
+    onError: (err: unknown) => {
+      notifyApiError(err);
+    },
+  });
+
   const handleDelete = async (id: string, title: string) => {
     if (!confirm(`Are you sure you want to archive or delete "${title}"?`)) return;
     deleteProductMutation.mutate(id);
@@ -324,17 +336,34 @@ export function ProductsListClient() {
                         <Badge variant="secondary">{product.variants?.length || 0} variants</Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
-                            product.status === "active"
-                              ? "default"
-                              : product.status === "draft"
-                                ? "secondary"
-                                : "outline"
+                        <Select
+                          value={product.status}
+                          onValueChange={(val) =>
+                            updateStatusMutation.mutate({
+                              id: product.id,
+                              status: val as "draft" | "active" | "archived",
+                            })
                           }
+                          disabled={updateStatusMutation.isPending}
                         >
-                          {product.status}
-                        </Badge>
+                          <SelectTrigger
+                            className="h-7 w-[108px] text-xs capitalize"
+                            aria-label={`Status for ${product.title}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active" className="capitalize">
+                              Active
+                            </SelectItem>
+                            <SelectItem value="Draft" className="capitalize">
+                              Draft
+                            </SelectItem>
+                            <SelectItem value="Archived" className="capitalize">
+                              Archived
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">

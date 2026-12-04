@@ -250,7 +250,7 @@ export default function AdminCollectionsPage() {
           <Table>
             <TableHeader>
               <TableRow className="text-xs">
-                <TableHead className="w-[80px]">Cover</TableHead>
+                <TableHead className="w-20">Cover</TableHead>
                 <TableHead>Collection</TableHead>
                 <TableHead>Slug</TableHead>
                 <TableHead>Season</TableHead>
