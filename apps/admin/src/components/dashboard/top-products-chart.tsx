@@ -12,7 +12,7 @@ interface TopProductsChartProps {
 export function TopProductsChart({ data, isLoading }: TopProductsChartProps) {
   if (isLoading) {
     return (
-      <div className="flex h-[280px] w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
+      <div className="flex h-70 w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
         <span className="text-xs text-muted-foreground">Calculating bestseller volume...</span>
       </div>
     );
@@ -20,7 +20,7 @@ export function TopProductsChart({ data, isLoading }: TopProductsChartProps) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-[280px] w-full items-center justify-center rounded-2xl border border-dashed border-border/80">
+      <div className="flex h-70 w-full items-center justify-center rounded-2xl border border-dashed border-border/80">
         <span className="text-xs text-muted-foreground">
           No product sales recorded in this interval.
         </span>
@@ -31,7 +31,7 @@ export function TopProductsChart({ data, isLoading }: TopProductsChartProps) {
   const formatCurrency = (val: number) => `₹${Number(val || 0).toLocaleString("en-IN")}`;
 
   return (
-    <div className="h-[280px] w-full">
+    <div className="h-70 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
           <CartesianGrid

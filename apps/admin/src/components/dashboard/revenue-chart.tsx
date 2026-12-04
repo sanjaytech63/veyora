@@ -20,7 +20,7 @@ interface RevenueChartProps {
 export function RevenueChart({ data, isLoading }: RevenueChartProps) {
   if (isLoading) {
     return (
-      <div className="flex h-[320px] w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
+      <div className="flex h-80 w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
         <span className="text-xs text-muted-foreground">Rendering revenue timeline...</span>
       </div>
     );
@@ -28,7 +28,7 @@ export function RevenueChart({ data, isLoading }: RevenueChartProps) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-[320px] w-full items-center justify-center rounded-2xl border border-dashed border-border/80">
+      <div className="flex h-80 w-full items-center justify-center rounded-2xl border border-dashed border-border/80">
         <span className="text-xs text-muted-foreground">
           No revenue transactions recorded for selected date range.
         </span>
@@ -40,7 +40,7 @@ export function RevenueChart({ data, isLoading }: RevenueChartProps) {
   const formatCurrency = (val: number) => `₹${Number(val || 0).toLocaleString("en-IN")}`;
 
   return (
-    <div className="h-[320px] w-full">
+    <div className="h-80 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
           <defs>

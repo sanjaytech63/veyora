@@ -22,7 +22,7 @@ export function LoadingState({
   return (
     <div
       className={cn(
-        "flex min-h-[200px] flex-col items-center justify-center gap-3 p-6 text-muted-foreground animate-in fade-in-50",
+        "flex min-h-50 flex-col items-center justify-center gap-3 p-6 text-muted-foreground animate-in fade-in-50",
         className
       )}
       {...props}

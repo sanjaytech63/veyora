@@ -23,7 +23,7 @@ const STATUS_COLOR_MAP: Record<string, string> = {
 export function OrderStatusChart({ data, isLoading }: OrderStatusChartProps) {
   if (isLoading) {
     return (
-      <div className="flex h-[280px] w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
+      <div className="flex h-70 w-full items-center justify-center bg-muted/20 rounded-2xl animate-pulse">
         <span className="text-xs text-muted-foreground">Analyzing fulfillment distribution...</span>
       </div>
     );
@@ -31,7 +31,7 @@ export function OrderStatusChart({ data, isLoading }: OrderStatusChartProps) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-[280px] w-full items-center justify-center rounded-2xl border border-dashed border-border/80">
+      <div className="flex h-70 w-full items-center justify-center rounded-2xl border border-dashed border-border/80">
         <span className="text-xs text-muted-foreground">No order status data available.</span>
       </div>
     );
@@ -40,7 +40,7 @@ export function OrderStatusChart({ data, isLoading }: OrderStatusChartProps) {
   const chartData = data.filter((d) => d.count > 0);
 
   return (
-    <div className="flex flex-col items-center justify-between h-[280px] w-full">
+    <div className="flex flex-col items-center justify-between h-70 w-full">
       <div className="h-[210px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>

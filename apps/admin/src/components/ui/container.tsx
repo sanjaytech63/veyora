@@ -9,7 +9,7 @@ const sizeClasses = {
   sm: "max-w-3xl",
   md: "max-w-5xl",
   lg: "max-w-7xl",
-  xl: "max-w-[1400px]",
+  xl: "max-w-350",
   full: "max-w-full",
 };
 

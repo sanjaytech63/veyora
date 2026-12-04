@@ -320,7 +320,7 @@ export default function AdminShipmentsPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-[160px]">
+              <SelectTrigger className="w-40">
                 <SelectValue placeholder="All Carriers" />
               </SelectTrigger>
               <SelectContent>

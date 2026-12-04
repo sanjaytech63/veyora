@@ -29,7 +29,7 @@ export function NotificationList({
       role="feed"
       aria-label="Atelier notices list"
       className={cn(
-        "divide-y divide-border/40 overflow-y-auto overscroll-contain max-h-[400px] sm:max-h-[440px] focus:outline-none",
+        "divide-y divide-border/40 overflow-y-auto overscroll-contain max-h-100 sm:max-h-110 focus:outline-none",
         className
       )}
     >

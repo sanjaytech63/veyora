@@ -33,6 +33,7 @@ import {
   Plus,
   Search,
   Edit,
+  Copy,
   Trash2,
   RefreshCw,
   Boxes,
@@ -40,6 +41,8 @@ import {
   FileEdit,
   AlertCircle,
 } from "lucide-react";
+import { CloneProductDialog } from "@/components/products/clone-product-dialog";
+import { Product } from "@veyora/types";
 
 export function ProductsListClient() {
   const router = useRouter();
@@ -47,6 +50,7 @@ export function ProductsListClient() {
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  const [cloneTarget, setCloneTarget] = React.useState<Product | null>(null);
 
   const { data: products = [], isLoading: loadingProducts } = useQuery({
     queryKey: adminCatalogKeys.products({ limit: 50 }),
@@ -74,6 +78,18 @@ export function ProductsListClient() {
     onSuccess: (archived) => {
       queryClient.invalidateQueries({ queryKey: adminCatalogKeys.all });
       notifyApiSuccess(archived);
+    },
+    onError: (err: unknown) => {
+      notifyApiError(err);
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "draft" | "active" | "archived" }) =>
+      adminCatalogApi.updateProduct(id, { status }),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: adminCatalogKeys.all });
+      notifyApiSuccess(updated);
     },
     onError: (err: unknown) => {
       notifyApiError(err);
@@ -320,17 +336,34 @@ export function ProductsListClient() {
                         <Badge variant="secondary">{product.variants?.length || 0} variants</Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
-                            product.status === "active"
-                              ? "default"
-                              : product.status === "draft"
-                                ? "secondary"
-                                : "outline"
+                        <Select
+                          value={product.status}
+                          onValueChange={(val) =>
+                            updateStatusMutation.mutate({
+                              id: product.id,
+                              status: val as "draft" | "active" | "archived",
+                            })
                           }
+                          disabled={updateStatusMutation.isPending}
                         >
-                          {product.status}
-                        </Badge>
+                          <SelectTrigger
+                            className="h-7 w-[108px] text-xs capitalize"
+                            aria-label={`Status for ${product.title}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active" className="capitalize">
+                              Active
+                            </SelectItem>
+                            <SelectItem value="draft" className="capitalize">
+                              Draft
+                            </SelectItem>
+                            <SelectItem value="archived" className="capitalize">
+                              Archived
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -340,8 +373,19 @@ export function ProductsListClient() {
                             className="h-8 w-8 p-0"
                             onClick={() => router.push(`/products/${product.id}`)}
                             title="Edit product"
+                            aria-label={`Edit ${product.title}`}
                           >
                             <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() => setCloneTarget(product)}
+                            title="Duplicate product"
+                            aria-label={`Duplicate ${product.title}`}
+                          >
+                            <Copy className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -362,6 +406,14 @@ export function ProductsListClient() {
           </Table>
         </CardContent>
       </Card>
+
+      <CloneProductDialog
+        product={cloneTarget}
+        open={Boolean(cloneTarget)}
+        onOpenChange={(open) => {
+          if (!open) setCloneTarget(null);
+        }}
+      />
     </PageContainer>
   );
 }

@@ -283,7 +283,7 @@ export function CustomersListClient() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-[140px] h-9">
+              <SelectTrigger className="w-35 h-9">
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
@@ -300,7 +300,7 @@ export function CustomersListClient() {
           <Table>
             <TableHeader className="bg-muted/30">
               <TableRow>
-                <TableHead className="w-[220px]">Patron</TableHead>
+                <TableHead className="w-55">Patron</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Standing</TableHead>
                 <TableHead>Verification</TableHead>

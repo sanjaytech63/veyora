@@ -172,7 +172,7 @@ function ImageFieldWithAttachment({
           </AttachmentMedia>
           <AttachmentContent>
             <AttachmentTitle>{label}</AttachmentTitle>
-            <AttachmentDescription className="max-w-[220px]">{value}</AttachmentDescription>
+            <AttachmentDescription className="max-w-55">{value}</AttachmentDescription>
           </AttachmentContent>
           <AttachmentActions>
             <AttachmentAction aria-label={`Clear ${label}`} onClick={() => onChange("")}>
