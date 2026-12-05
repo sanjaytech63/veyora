@@ -48,14 +48,43 @@ export function ProductsListClient() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  const [page, setPage] = React.useState(1);
   const [cloneTarget, setCloneTarget] = React.useState<Product | null>(null);
+  const limit = 20;
 
-  const { data: products = [], isLoading: loadingProducts } = useQuery({
-    queryKey: adminCatalogKeys.products({ limit: 50 }),
-    queryFn: () => adminCatalogApi.getProducts({ limit: 50 }),
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const queryParams = React.useMemo(
+    () => ({
+      page,
+      limit,
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      ...(statusFilter !== "all"
+        ? { status: statusFilter as "draft" | "active" | "archived" }
+        : {}),
+      ...(categoryFilter !== "all" ? { categoryId: categoryFilter } : {}),
+    }),
+    [page, limit, debouncedSearch, statusFilter, categoryFilter]
+  );
+
+  const { data: productsResponse, isLoading: loadingProducts } = useQuery({
+    queryKey: adminCatalogKeys.products(queryParams),
+    queryFn: () => adminCatalogApi.getProductsPaginated(queryParams),
   });
+
+  const products = productsResponse?.data ?? [];
+  const meta = productsResponse?.meta as { totalPages?: number; total?: number } | undefined;
+  const totalPages = Number(meta?.totalPages ?? 1);
+  const totalItems = Number(meta?.total ?? products.length);
 
   const { data: categories = [] } = useQuery({
     queryKey: adminCatalogKeys.categories(),
@@ -87,12 +116,32 @@ export function ProductsListClient() {
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: "draft" | "active" | "archived" }) =>
       adminCatalogApi.updateProduct(id, { status }),
+    onMutate: async ({ id, status }) => {
+      await queryClient.cancelQueries({ queryKey: adminCatalogKeys.products(queryParams) });
+      const previous = queryClient.getQueryData(adminCatalogKeys.products(queryParams));
+      queryClient.setQueryData(
+        adminCatalogKeys.products(queryParams),
+        (old: { data?: Product[]; meta?: unknown } | undefined) =>
+          old?.data
+            ? {
+                ...old,
+                data: old.data.map((p) => (p.id === id ? { ...p, status } : p)),
+              }
+            : old
+      );
+      return { previous };
+    },
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: adminCatalogKeys.all });
       notifyApiSuccess(updated);
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(adminCatalogKeys.products(queryParams), context.previous);
+      }
       notifyApiError(err);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: adminCatalogKeys.all });
     },
   });
 
@@ -101,17 +150,7 @@ export function ProductsListClient() {
     deleteProductMutation.mutate(id);
   };
 
-  const filteredProducts = React.useMemo(() => {
-    return products.filter((p) => {
-      const matchesSearch =
-        search === "" ||
-        p.title.toLowerCase().includes(search.toLowerCase()) ||
-        p.sku.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = statusFilter === "all" || p.status === statusFilter;
-      const matchesCategory = categoryFilter === "all" || p.categoryId === categoryFilter;
-      return matchesSearch && matchesStatus && matchesCategory;
-    });
-  }, [products, search, statusFilter, categoryFilter]);
+  const filteredProducts = products;
 
   return (
     <PageContainer
@@ -205,7 +244,13 @@ export function ProductsListClient() {
               />
             </div>
             <div className="flex items-center gap-2">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <Select
+                value={statusFilter}
+                onValueChange={(val) => {
+                  setStatusFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="w-[150px]">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
@@ -217,8 +262,14 @@ export function ProductsListClient() {
                 </SelectContent>
               </Select>
 
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-[160px]">
+              <Select
+                value={categoryFilter}
+                onValueChange={(val) => {
+                  setCategoryFilter(val);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="w-40">
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -404,6 +455,31 @@ export function ProductsListClient() {
               )}
             </TableBody>
           </Table>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t px-4 py-3 text-sm text-muted-foreground">
+              <span>
+                Page {page} of {totalPages} ({totalItems} products)
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page <= 1 || loading}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page >= totalPages || loading}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

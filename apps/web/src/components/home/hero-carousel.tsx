@@ -78,7 +78,7 @@ export function HeroCarousel({
 
   if (isLoading) {
     return (
-      <section aria-label="Loading featured campaigns" className="border-b border-border bg-card">
+      <section aria-label="Loading featured campaigns" className="border-none bg-background">
         <div className="mx-auto grid min-h-105 max-w-350 grid-cols-1 items-center gap-8 px-6 py-12 sm:px-10 lg:min-h-120 lg:grid-cols-2 lg:px-16">
           <div className="space-y-4">
             <Skeleton className="h-3 w-36" />

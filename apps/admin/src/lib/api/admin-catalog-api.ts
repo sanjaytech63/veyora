@@ -20,6 +20,11 @@ export const adminCatalogApi = {
       params: params as Record<string, string | number | boolean | undefined | null>,
     }),
 
+  getProductsPaginated: (params?: ProductQueryInput) =>
+    apiClient.getWithMeta<Product[]>("/products", {
+      params: params as Record<string, string | number | boolean | undefined | null>,
+    }),
+
   getProduct: (idOrSlug: string) => apiClient.get<Product>(`/products/${idOrSlug}`),
 
   createProduct: (data: CreateProductInput) => apiClient.post<Product>("/admin/products", data),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalNonBase64MediaUrlSchema } from "./media-url";
 
 /**
  * Brand Status Enum
@@ -20,7 +21,7 @@ export const createBrandSchema = z.object({
     )
     .optional(),
   description: z.string().trim().optional(),
-  logo: z.string().trim().optional(),
+  logo: optionalNonBase64MediaUrlSchema,
   website: z.string().url("Website must be a valid URL").trim().or(z.literal("")).optional(),
   status: brandStatusSchema.default("active"),
 });

@@ -538,9 +538,22 @@ export class ProductService {
       Product.countDocuments(filter),
     ]);
 
-    let mappedItems = products.map((p) =>
-      this.toProductDto(p, p.categoryId, p.brandId ?? undefined)
-    );
+    let mappedItems = products.map((p) => {
+      const dto = this.toProductDto(p, p.categoryId, p.brandId ?? undefined);
+      if (allowDraft) return dto;
+
+      const primaryImage = dto.images?.find((img) => img.isPrimary) ?? dto.images?.[0];
+      return {
+        ...dto,
+        description:
+          dto.description && dto.description.length > 200
+            ? `${dto.description.slice(0, 197)}...`
+            : dto.description,
+        images: primaryImage ? [primaryImage] : [],
+        variants: (dto.variants || []).map((v) => ({ ...v, image: undefined })),
+        seo: undefined,
+      };
+    });
     let finalTotal = total;
 
     if (query.minDiscount !== undefined && query.minDiscount > 0) {
