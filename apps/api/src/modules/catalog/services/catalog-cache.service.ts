@@ -50,6 +50,10 @@ export class CatalogCacheService {
     try {
       const fullKey = `${CatalogCacheService.PREFIX}${key}`;
       const serialized = JSON.stringify(data);
+      if (serialized.length > 512 * 1024) {
+        logger.debug({ key, bytes: serialized.length }, "Skipping cache set for oversized payload");
+        return;
+      }
       await client.set(fullKey, serialized, "EX", ttlSeconds);
     } catch (err: unknown) {
       logger.debug({ err, key }, "Cache set failed gracefully");
