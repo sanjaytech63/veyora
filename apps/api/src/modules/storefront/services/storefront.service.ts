@@ -297,6 +297,24 @@ export class StorefrontService {
     return result.items;
   }
 
+  private compactProductForCard(product: ProductDto): ProductDto {
+    const primaryImage = product.images?.find((img) => img.isPrimary) ?? product.images?.[0];
+
+    return {
+      ...product,
+      description:
+        product.description && product.description.length > 200
+          ? `${product.description.slice(0, 197)}...`
+          : product.description,
+      images: primaryImage ? [primaryImage] : [],
+      variants: (product.variants || []).map((v) => ({
+        ...v,
+        image: undefined,
+      })),
+      seo: undefined,
+    };
+  }
+
   private isWithinSchedule(
     startsAt?: string | null,
     endsAt?: string | null,
@@ -356,7 +374,7 @@ export class StorefrontService {
 
     for (const section of productSectionConfigs) {
       const items = await this.getProductsForSection(section, previouslyShownIds);
-      productSections[section.id] = items;
+      productSections[section.id] = items.map((item) => this.compactProductForCard(item));
       previouslyShownIds = items.map((i) => i.id);
     }
 
