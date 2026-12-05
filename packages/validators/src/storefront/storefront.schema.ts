@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nonBase64MediaUrlSchema, optionalNonBase64MediaUrlSchema } from "../products/media-url";
 import { discountConfigSchema } from "../products/create-product.schema";
 
 export const homepageSectionTypeSchema = z.enum([
@@ -50,8 +51,8 @@ export const heroSlideSchema = z.object({
   title: z.string().trim().min(2, "Title is required").max(160),
   subtitle: z.string().trim().max(160).optional(),
   description: z.string().trim().max(500).optional(),
-  desktopImage: z.string().trim().min(1, "Desktop image URL is required"),
-  mobileImage: z.string().trim().optional(),
+  desktopImage: nonBase64MediaUrlSchema,
+  mobileImage: optionalNonBase64MediaUrlSchema,
   altText: z.string().trim().min(1, "Alt text is required").max(200),
   scriptTag: z.string().trim().max(120).optional(),
   ctaLabel: z.string().trim().max(60).optional(),
@@ -70,8 +71,8 @@ export const promotionalBannerSchema = z.object({
   title: z.string().trim().min(2, "Title is required").max(160),
   subtitle: z.string().trim().max(160).optional(),
   description: z.string().trim().max(500).optional(),
-  desktopImage: z.string().trim().min(1, "Desktop image URL is required"),
-  mobileImage: z.string().trim().optional(),
+  desktopImage: nonBase64MediaUrlSchema,
+  mobileImage: optionalNonBase64MediaUrlSchema,
   altText: z.string().trim().min(1, "Alt text is required").max(200),
   ctaLabel: z.string().trim().max(60).optional(),
   ctaUrl: z.string().trim().max(255).optional(),
@@ -151,7 +152,7 @@ export const createFlashSaleSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
     .optional(),
   description: z.string().trim().max(500).optional(),
-  bannerImage: z.string().trim().optional(),
+  bannerImage: optionalNonBase64MediaUrlSchema,
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime(),
   status: z.enum(["draft", "scheduled", "active", "paused", "completed"]).default("draft"),
@@ -169,7 +170,7 @@ export const createCampaignSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
     .optional(),
   description: z.string().trim().max(500).optional(),
-  heroImage: z.string().trim().optional(),
+  heroImage: optionalNonBase64MediaUrlSchema,
   ctaLabel: z.string().trim().max(60).optional(),
   ctaUrl: z.string().trim().max(255).optional(),
   startsAt: z.string().datetime(),

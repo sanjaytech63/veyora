@@ -1,6 +1,7 @@
 import express, { Application } from "express";
 import helmet from "helmet";
 import cors from "cors";
+import compression from "compression";
 import cookieParser from "cookie-parser";
 import swaggerUi from "swagger-ui-express";
 import { env } from "./config/env";
@@ -89,6 +90,9 @@ export function createApp(): Application {
   // 5. Cookie Parsing with secret
   app.use(cookieParser(env.COOKIE_SECRET));
 
+  // 5b. HTTP Response Compression (Gzip/Deflate with 1024-byte threshold)
+  app.use(compression({ threshold: 1024 }));
+
   // 6. Request Body Parsers with configurable size limits
   app.use(
     express.json({
@@ -113,8 +117,33 @@ export function createApp(): Application {
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
   app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
-  // 10. Rate Limiting for API routes
+  // 10. Rate Limiting & Cache-Control Policy for API routes
   app.use(env.API_PREFIX, apiRateLimiter);
+  app.use(env.API_PREFIX, (req, res, next) => {
+    const publicCacheablePaths = [
+      "/storefront/homepage",
+      "/storefront/hero-slides",
+      "/storefront/categories",
+      "/storefront/banners",
+      "/products",
+      "/products/facets",
+      "/categories",
+      "/brands",
+      "/collections",
+    ];
+    const isPublicGet =
+      req.method === "GET" &&
+      !req.headers.authorization &&
+      publicCacheablePaths.some((p) => req.path === p || req.path.startsWith(`${p}/`));
+
+    if (isPublicGet) {
+      res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+      res.vary("Origin, Authorization");
+    } else {
+      res.setHeader("Cache-Control", "private, no-store");
+    }
+    next();
+  });
 
   // 11. API V1 Routes
   const apiV1Router = express.Router();

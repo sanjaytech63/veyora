@@ -158,7 +158,7 @@ export function StorefrontHomepageClient({ initialData }: StorefrontHomepageClie
                       href={`/collections/${col.slug}`}
                       className="group overflow-hidden rounded-2xl border border-border/70 bg-card transition-all hover:-translate-y-0.5 hover:shadow-md"
                     >
-                      <div className="relative aspect-[4/3] w-full bg-muted">
+                      <div className="relative aspect-4/3 w-full bg-muted">
                         {col.image ? (
                           <OptimizedImage
                             src={col.image}

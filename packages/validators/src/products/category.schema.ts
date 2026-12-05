@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalNonBase64MediaUrlSchema } from "./media-url";
 
 /**
  * Category Status Enum
@@ -21,7 +22,7 @@ export const createCategorySchema = z.object({
     .optional(),
   description: z.string().trim().optional(),
   parentId: z.string().trim().nullable().optional(),
-  image: z.string().trim().optional(),
+  image: optionalNonBase64MediaUrlSchema,
   status: categoryStatusSchema.default("active"),
   order: z.coerce.number().int().default(0),
 });

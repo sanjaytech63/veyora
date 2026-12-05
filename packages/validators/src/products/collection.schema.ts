@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalNonBase64MediaUrlSchema } from "./media-url";
 
 /**
  * Collection Status Enum
@@ -22,7 +23,7 @@ export const createCollectionSchema = z.object({
   tagline: z.string().trim().optional(),
   description: z.string().trim().optional(),
   season: z.string().trim().optional(),
-  image: z.string().trim().optional(),
+  image: optionalNonBase64MediaUrlSchema,
   status: collectionStatusSchema.default("active"),
   productIds: z.array(z.string()).optional(),
 });

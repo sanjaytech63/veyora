@@ -326,114 +326,117 @@ export class StorefrontService {
   }
 
   async getHomepageData(): Promise<StorefrontHomepageData> {
-    const cacheKey = "storefront:homepage";
-    const cached = await catalogCacheService.get<StorefrontHomepageData>(cacheKey);
-    if (cached) return cached;
+    return catalogCacheService.getOrSet(
+      "storefront:homepage",
+      async () => {
+        const now = new Date();
+        const [
+          configDoc,
+          heroSlides,
+          categories,
+          promotionalBanners,
+          storeSettings,
+          activeFlashSale,
+          collectionDocs,
+          brandDocs,
+        ] = await Promise.all([
+          HomepageConfig.findOne({ key: "default" }).lean().exec(),
+          this.getActiveHeroSlides(now),
+          this.getStorefrontCategories(),
+          this.getActivePromotionalBanners(now),
+          SystemService.getSettings().catch(() => undefined),
+          merchandisingService.getActiveFlashSale(now).catch(() => null),
+          Collection.find({ status: "active" }).sort({ createdAt: -1 }).limit(8).lean().exec(),
+          Brand.find({ status: "active" }).limit(12).lean().exec(),
+        ]);
 
-    const now = new Date();
-    const [
-      configDoc,
-      heroSlides,
-      categories,
-      promotionalBanners,
-      storeSettings,
-      activeFlashSale,
-      collectionDocs,
-      brandDocs,
-    ] = await Promise.all([
-      HomepageConfig.findOne({ key: "default" }).lean().exec(),
-      this.getActiveHeroSlides(now),
-      this.getStorefrontCategories(),
-      this.getActivePromotionalBanners(now),
-      SystemService.getSettings().catch(() => undefined),
-      merchandisingService.getActiveFlashSale(now).catch(() => null),
-      Collection.find({ status: "active" }).sort({ createdAt: -1 }).limit(8).lean().exec(),
-      Brand.find({ status: "active" }).limit(12).lean().exec(),
-    ]);
+        const sections: HomepageSectionConfig[] = (
+          configDoc?.sections && configDoc.sections.length > 0
+            ? configDoc.sections
+            : DEFAULT_SECTIONS
+        )
+          .filter((s) => s.isActive && this.isWithinSchedule(s.startsAt, s.endsAt, now))
+          .sort((a, b) => a.position - b.position);
 
-    const sections: HomepageSectionConfig[] = (
-      configDoc?.sections && configDoc.sections.length > 0 ? configDoc.sections : DEFAULT_SECTIONS
-    )
-      .filter((s) => s.isActive && this.isWithinSchedule(s.startsAt, s.endsAt, now))
-      .sort((a, b) => a.position - b.position);
+        const trustBenefits: TrustBenefit[] = (configDoc?.trustBenefits || [])
+          .filter((b) => b.isActive)
+          .sort((a, b) => a.position - b.position);
 
-    const trustBenefits: TrustBenefit[] = (configDoc?.trustBenefits || [])
-      .filter((b) => b.isActive)
-      .sort((a, b) => a.position - b.position);
+        const productSectionTypes = new Set([
+          "products",
+          "deals",
+          "new-arrivals",
+          "top-selling",
+          "recommended-products",
+        ]);
+        const productSectionConfigs = sections.filter((s) => productSectionTypes.has(s.type));
+        const productSections: Record<string, ProductDto[]> = {};
+        let previouslyShownIds: string[] = [];
 
-    const productSectionTypes = new Set([
-      "products",
-      "deals",
-      "new-arrivals",
-      "top-selling",
-      "recommended-products",
-    ]);
-    const productSectionConfigs = sections.filter((s) => productSectionTypes.has(s.type));
-    const productSections: Record<string, ProductDto[]> = {};
-    let previouslyShownIds: string[] = [];
+        for (const section of productSectionConfigs) {
+          const items = await this.getProductsForSection(section, previouslyShownIds);
+          productSections[section.id] = items.map((item) => this.compactProductForCard(item));
+          previouslyShownIds = items.map((i) => i.id);
+        }
 
-    for (const section of productSectionConfigs) {
-      const items = await this.getProductsForSection(section, previouslyShownIds);
-      productSections[section.id] = items.map((item) => this.compactProductForCard(item));
-      previouslyShownIds = items.map((i) => i.id);
-    }
+        const featuredCollections: CollectionDto[] = collectionDocs.map((c) => ({
+          id: c._id.toString(),
+          name: c.name,
+          slug: c.slug,
+          tagline: c.tagline || "",
+          description: c.description || "",
+          season: c.season || "",
+          image: c.image || "",
+          status: c.status,
+          productIds: (c.productIds || []).map((id) => id.toString()),
+          createdAt: c.createdAt?.toISOString?.() || now.toISOString(),
+          updatedAt: c.updatedAt?.toISOString?.() || now.toISOString(),
+        }));
 
-    const featuredCollections: CollectionDto[] = collectionDocs.map((c) => ({
-      id: c._id.toString(),
-      name: c.name,
-      slug: c.slug,
-      tagline: c.tagline || "",
-      description: c.description || "",
-      season: c.season || "",
-      image: c.image || "",
-      status: c.status,
-      productIds: (c.productIds || []).map((id) => id.toString()),
-      createdAt: c.createdAt?.toISOString?.() || now.toISOString(),
-      updatedAt: c.updatedAt?.toISOString?.() || now.toISOString(),
-    }));
+        const featuredBrands: BrandDto[] = brandDocs.map((b) => ({
+          id: b._id.toString(),
+          name: b.name,
+          slug: b.slug,
+          description: b.description || "",
+          logo: b.logo || "",
+          status: b.status,
+          createdAt: b.createdAt?.toISOString?.() || now.toISOString(),
+          updatedAt: b.updatedAt?.toISOString?.() || now.toISOString(),
+        }));
 
-    const featuredBrands: BrandDto[] = brandDocs.map((b) => ({
-      id: b._id.toString(),
-      name: b.name,
-      slug: b.slug,
-      description: b.description || "",
-      logo: b.logo || "",
-      status: b.status,
-      createdAt: b.createdAt?.toISOString?.() || now.toISOString(),
-      updatedAt: b.updatedAt?.toISOString?.() || now.toISOString(),
-    }));
+        const announcement =
+          configDoc?.announcement &&
+          configDoc.announcement.enabled &&
+          configDoc.announcement.text &&
+          this.isWithinSchedule(configDoc.announcement.startsAt, configDoc.announcement.endsAt, now)
+            ? configDoc.announcement
+            : undefined;
 
-    const announcement =
-      configDoc?.announcement &&
-      configDoc.announcement.enabled &&
-      configDoc.announcement.text &&
-      this.isWithinSchedule(configDoc.announcement.startsAt, configDoc.announcement.endsAt, now)
-        ? configDoc.announcement
-        : undefined;
+        const payload: StorefrontHomepageData = {
+          sections,
+          heroSlides,
+          categories,
+          featuredCollections,
+          featuredBrands,
+          promotionalBanners,
+          trustBenefits,
+          announcement,
+          activeFlashSale,
+          productSections,
+          storeSettings: storeSettings
+            ? {
+                storeName: storeSettings.storeName,
+                currency: storeSettings.currency,
+                freeShippingThreshold: storeSettings.freeShippingThreshold,
+                enableExpress: storeSettings.enableExpress,
+              }
+            : undefined,
+        };
 
-    const payload: StorefrontHomepageData = {
-      sections,
-      heroSlides,
-      categories,
-      featuredCollections,
-      featuredBrands,
-      promotionalBanners,
-      trustBenefits,
-      announcement,
-      activeFlashSale,
-      productSections,
-      storeSettings: storeSettings
-        ? {
-            storeName: storeSettings.storeName,
-            currency: storeSettings.currency,
-            freeShippingThreshold: storeSettings.freeShippingThreshold,
-            enableExpress: storeSettings.enableExpress,
-          }
-        : undefined,
-    };
-
-    await catalogCacheService.set(cacheKey, payload, 120);
-    return payload;
+        return payload;
+      },
+      60
+    );
   }
 
   // Admin Operations

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nonBase64MediaUrlSchema, optionalNonBase64MediaUrlSchema } from "./media-url";
 
 /**
  * Product Status Enum
@@ -21,7 +22,7 @@ export type DiscountConfigInput = z.infer<typeof discountConfigSchema>;
  * Product Image Schema
  */
 export const productImageSchema = z.object({
-  url: z.string().min(1, "Image URL or path is required").trim(),
+  url: nonBase64MediaUrlSchema,
   alt: z.string().trim().optional(),
   isPrimary: z.boolean().default(false),
   order: z.coerce.number().int().default(0),
@@ -38,7 +39,7 @@ export const productVariantSchema = z.object({
   sku: z.string().min(1, "Variant SKU is required").trim().toUpperCase(),
   price: z.coerce.number().positive("Variant price must be greater than 0"),
   stock: z.coerce.number().int().nonnegative("Variant stock cannot be negative").default(0),
-  image: z.string().trim().optional(),
+  image: optionalNonBase64MediaUrlSchema,
 });
 
 export type ProductVariantInput = z.infer<typeof productVariantSchema>;

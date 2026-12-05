@@ -32,7 +32,7 @@ const homepageAnalyticsEventSchema = new Schema<IHomepageAnalyticsEvent>(
     productId: { type: String, trim: true, index: true },
     campaignId: { type: String, trim: true },
     sessionKey: { type: String, trim: true },
-    createdAt: { type: Date, default: () => new Date(), index: true },
+    createdAt: { type: Date, default: () => new Date() },
   },
   { timestamps: false }
 );
