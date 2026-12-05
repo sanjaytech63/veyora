@@ -25,6 +25,8 @@ export const workerEnvSchema = z.object({
   EMAIL_ENABLED: z.coerce.boolean().optional().default(true),
   EMAIL_QUEUE_NAME: z.string().default("email"),
   EMAIL_MAX_RETRY_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  RESEND_API_KEY: z.string().optional().default(""),
+  BREVO_API_KEY: z.string().optional().default(""),
 });
 
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
