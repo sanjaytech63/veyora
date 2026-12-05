@@ -61,6 +61,8 @@ export const apiEnvSchema = z
     PASSWORD_RESET_EXPIRY_MINUTES: z.coerce.number().int().positive().default(15),
     EMAIL_OTP_LENGTH: z.coerce.number().int().min(4).max(8).default(6),
     EMAIL_MAX_RETRY_ATTEMPTS: z.coerce.number().int().positive().default(5),
+    RESEND_API_KEY: z.string().optional().default(""),
+    BREVO_API_KEY: z.string().optional().default(""),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production") {

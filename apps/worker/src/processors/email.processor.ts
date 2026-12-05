@@ -9,7 +9,86 @@ import { EmailDeliveryModel } from "../models/email-delivery.model";
 let cachedTransporter: Transporter | null = null;
 
 export function isWorkerSmtpConfigured(): boolean {
-  return Boolean(env.SMTP_HOST && env.SMTP_EMAIL && env.SMTP_PASSWORD);
+  return Boolean(
+    env.RESEND_API_KEY ||
+    env.BREVO_API_KEY ||
+    (env.SMTP_HOST && env.SMTP_EMAIL && env.SMTP_PASSWORD)
+  );
+}
+
+async function sendViaResend(params: {
+  fromHeader: string;
+  recipient: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<{ messageId?: string }> {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: params.fromHeader,
+      to: [params.recipient],
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+  if (!res.ok) {
+    const err = new Error(body?.message || `Resend HTTP ${res.status}`) as Error & {
+      responseCode?: number;
+    };
+    err.responseCode = res.status;
+    throw err;
+  }
+  return { messageId: body?.id };
+}
+
+async function sendViaBrevo(params: {
+  fromName: string;
+  fromEmail: string;
+  recipient: string;
+  recipientName?: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<{ messageId?: string }> {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": env.BREVO_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: params.fromName, email: params.fromEmail },
+      to: [
+        {
+          email: params.recipient,
+          ...(params.recipientName ? { name: params.recipientName } : {}),
+        },
+      ],
+      subject: params.subject,
+      htmlContent: params.html,
+      textContent: params.text,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  const body = (await res.json().catch(() => ({}))) as { messageId?: string; message?: string };
+  if (!res.ok) {
+    const err = new Error(body?.message || `Brevo HTTP ${res.status}`) as Error & {
+      responseCode?: number;
+    };
+    err.responseCode = res.status;
+    throw err;
+  }
+  return { messageId: body?.messageId };
 }
 
 export function getWorkerTransporter(): Transporter {
@@ -143,14 +222,39 @@ export async function processEmailJob(job: Job<EmailJobPayload>): Promise<EmailP
   const fromHeader = `"${env.SMTP_FROM_NAME}" <${fromAddress}>`;
 
   try {
-    const transporter = getWorkerTransporter();
-    const info = await transporter.sendMail({
-      from: fromHeader,
-      to: recipient,
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
-    });
+    let info: { messageId?: string } | undefined;
+    let transportName = "SMTP";
+
+    if (env.RESEND_API_KEY) {
+      transportName = "Resend HTTPS";
+      info = await sendViaResend({
+        fromHeader,
+        recipient,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+      });
+    } else if (env.BREVO_API_KEY) {
+      transportName = "Brevo HTTPS";
+      info = await sendViaBrevo({
+        fromName: env.SMTP_FROM_NAME,
+        fromEmail: fromAddress,
+        recipient,
+        recipientName,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+      });
+    } else {
+      const transporter = getWorkerTransporter();
+      info = await transporter.sendMail({
+        from: fromHeader,
+        to: recipient,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+      });
+    }
 
     if (mongoConnected) {
       await EmailDeliveryModel.findOneAndUpdate(
@@ -167,7 +271,7 @@ export async function processEmailJob(job: Job<EmailJobPayload>): Promise<EmailP
       );
     }
 
-    logger.info("EMAIL_DELIVERY_SENT", "Email dispatched successfully via SMTP", {
+    logger.info("EMAIL_DELIVERY_SENT", `Email dispatched successfully via ${transportName}`, {
       jobId: job.id,
       eventId,
       type,
